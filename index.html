@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar de Ofertas</title>
+<meta name="claude:search" content="Painel de ofertas públicas de distribuição registradas na CVM (Resolução 160), com dados reais da consulta SRE. Mostra taxa da 1ª série, indexador, vencimento e séries de cada oferta. Busca e filtros por tipo de ativo, isenção de IR, coordenador líder, público-alvo, status, indexador e volume, com alternância entre grade de cartões e lista. Visual de ficha técnica em azul cobalto, no estilo de um monitor de emissões de renda fixa e crédito privado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: mesa de renda fixa, preciso e denso, sem enfeite
+   IDEA: ficha técnica de emissão, cada oferta é um cartão de prospecto
+   PICTURE: faixa cobalto com números do período e barras de volume por tipo
+   COLOUR and TYPE: cobalto #1240e0, branco, tinta; Space Grotesk + Inter
+   LAYOUT: faixa de título, filtros fixos, grade de cartões ou tabela */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0d1222,#e7eaf5);--mute:light-dark(#5b6378,#9aa3bb);--line:light-dark(#dfe3ee,#232a40);--zone:light-dark(#eef2ff,#121831);--co:#1240e0;--co2:light-dark(#1240e0,#7b97ff);--ok:light-dark(#0b7a4b,#4fd39a);--warn:light-dark(#a35a00,#ffb44d);--bad:light-dark(#9a1b2f,#ff7a8c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
+.strip{background:var(--co);color:#fff;padding:clamp(22px,3.5vw,44px) max(5vw,16px) 26px}
+.wrap{max-width:1240px;margin:0 auto}
+.strip h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:600;text-wrap:balance}
+.strip p{margin:0;opacity:.85;max-width:70ch}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.25);margin-top:22px;border:1px solid rgba(255,255,255,.25)}
+.kpi{background:var(--co);padding:12px 14px}
+.kpi b{display:block;font:600 clamp(22px,3vw,32px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;opacity:.85}
+.bars{margin-top:20px;display:grid;gap:5px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:13px;cursor:pointer;background:none;border:0;color:#fff;padding:2px 0;text-align:left;font-family:inherit}
+.bar i{display:block;height:14px;background:#fff;border-radius:2px;min-width:2px}
+.bar:hover i,.bar.on i{background:#ffd84d}
+.bar em{font-style:normal;text-align:right;white-space:nowrap}
+.bar:focus-visible{outline:2px solid #ffd84d}
+.ctl{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=search],select{min-height:44px;border:1px solid var(--line);background:var(--zone);border-radius:8px;padding:0 12px}
+input[type=search]{flex:1 1 260px}
+select{flex:0 1 auto;max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:auto}
+.seg button{min-height:44px;padding:0 16px;border:0;background:transparent;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--co);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--co2);outline-offset:1px}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-top:8px}
+.meta button{background:none;border:0;color:var(--co2);cursor:pointer;font-size:13px;padding:0;min-height:auto}
+main{padding:20px max(5vw,16px) 40px}
+.grid{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.top span:last-child{white-space:nowrap}
+.card h2{font-size:16px;line-height:1.25;margin:0;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:1px 9px;border-radius:99px;background:var(--zone);color:var(--co2);white-space:nowrap}
+.chip.ir{background:light-dark(#e3f6ec,#123326);color:var(--ok)}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:14px}
+dt{color:var(--mute)}dd{margin:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.na{color:var(--mute);font-style:italic}
+.st{font-size:13px;display:flex;align-items:center;gap:6px;margin-top:auto}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.s0{color:var(--warn)}.s1{color:var(--ok)}.s2{color:var(--mute)}.s3{color:var(--bad)}
+details{font-size:13px;border-top:1px solid var(--line);padding-top:6px}
+summary{cursor:pointer;color:var(--co2);min-height:28px}
+details dl{font-size:13px;margin-top:6px}
+.tabs{display:flex;gap:4px;margin-top:18px;flex-wrap:wrap}.tabs a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px 8px 0 0;opacity:.8;min-height:44px;display:inline-flex;align-items:center}.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+.strip{padding-bottom:0}
+.vol{padding:20px max(5vw,16px) 40px}.vol h2{font-size:22px;margin:18px 0 2px}.vol h3{font-size:15px;margin:18px 0 4px;font-weight:600}
+.fig{position:relative;min-height:340px}.fig.small{min-height:120px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:10px 0}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:180px;z-index:3}.tip b{display:block;margin-bottom:4px}.tip div{display:flex;justify-content:space-between;gap:12px}
+.tbl{margin-top:16px;font-size:14px}.tbl td,.tbl th{text-align:right;white-space:nowrap}.tbl td:first-child,.tbl th:first-child{text-align:left}
+svg text{font:12px Inter,sans-serif;fill:var(--mute)}
+:root{--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#9aa3bb,#5b6378)}
+.scroll{overflow-x:auto}
+.ser{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.ser b{display:block;font-weight:500}.ser span{color:var(--mute)}
+small{color:var(--mute);font-size:12px}td.tx{white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500;white-space:nowrap}
+td.r{text-align:right;white-space:nowrap}
+.more{display:block;margin:20px auto 0;min-height:44px;padding:0 22px;border:1px solid var(--co2);color:var(--co2);background:transparent;border-radius:8px;cursor:pointer}
+.empty{padding:40px 0;color:var(--mute);text-align:center}
+.notes{border-top:1px solid var(--line);padding:24px max(5vw,16px) 48px;color:var(--mute);font-size:14px}
+.notes h2{font-size:18px;color:var(--ink);margin:0 0 8px}
+.notes li{margin-bottom:6px;max-width:80ch}
+a{color:var(--co2)}
+@media(max-width:900px){.ctl{position:static}}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{grid-template-columns:minmax(0,9em) minmax(0,1fr) 6.5em}.seg{margin-left:0}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.row input[type=search]{grid-column:1/-1}.row select{width:100%}.seg{grid-column:1/-1}.seg button{flex:1}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="strip"><div class="wrap">
+<h1 id="ttl">Radar de Ofertas</h1>
+<p id="sub">Ofertas públicas de distribuição na CVM (Resolução 160), da consulta SRE.</p>
+<nav class="tabs" aria-label="Visualizações"><a href="#ofertas" id="tO">Ofertas</a><a href="#volume" id="tV">Volume ofertado</a></nav>
+</div></header>
+<section id="vVol" hidden><div class="wrap vol">
+<div class="row"><select id="cTipo" aria-label="Produto"></select>
+<div class="seg" role="group" aria-label="Periodicidade" id="cPer"><button data-p="m" aria-pressed="true">Mensal</button><button data-p="q" aria-pressed="false">Trimestral</button><button data-p="s" aria-pressed="false">Semestral</button><button data-p="a" aria-pressed="false">Anual</button></div></div>
+<h2 id="vTtl"></h2><p class="na" id="vSub"></p>
+<div class="legend" id="leg"></div>
+<div class="fig" id="fig"><svg id="chart" role="img" aria-label="Volume ofertado por período"></svg><div class="tip" id="tip" hidden></div></div>
+<h3>% encarteirado nas ofertas encerradas</h3>
+<div class="fig small" id="fig2"><svg id="chart2" role="img" aria-label="Percentual encarteirado por período"></svg></div>
+<div class="scroll"><table class="tbl" id="tbl"></table></div>
+<p class="na">Volume ofertado: soma do valor total dos requerimentos pedidos no período, sem ofertas revogadas ou caducadas. % encarteirado: nas ofertas já encerradas, parte colocada com instituições intermediárias do consórcio e instituições financeiras ligadas ao emissor ou ao consórcio, ponderada pelo volume da oferta.</p>
+</div></section>
+<section id="vOf"><div class="ctl"><div class="wrap">
+<div class="row">
+<input type="search" id="q" placeholder="Buscar emissor, coordenador ou nº do requerimento" aria-label="Buscar em ofertas">
+<select id="fTipo" aria-label="Tipo de ativo"></select>
+<select id="fIr" aria-label="Isento de IR"><option value="">Isento de IR: todos</option><option value="s">Só isentos de IR</option><option value="n">Só tributados</option></select>
+<select id="fLd" aria-label="Coordenador líder"></select>
+<select id="fPb" aria-label="Público-alvo"></select>
+<select id="fSt" aria-label="Status"></select>
+<select id="fVol" aria-label="Volume total">
+<option value="">Volume: todos</option><option value="0">A definir (bookbuilding)</option><option value="1">Até R$ 10 mi</option><option value="2">R$ 10 a 50 mi</option><option value="3">R$ 50 a 200 mi</option><option value="4">R$ 200 a 500 mi</option><option value="5">Acima de R$ 500 mi</option></select>
+<select id="fIx" aria-label="Indexador"></select>
+<select id="fSort" aria-label="Ordenar"><option value="d">Mais recentes</option><option value="v">Maior volume</option><option value="t">Maior taxa</option></select>
+<div class="seg" role="group" aria-label="Visualização"><button id="vG" aria-pressed="true">Grade</button><button id="vL" aria-pressed="false">Lista</button></div>
+</div>
+<div class="meta"><span id="count"></span><span><button id="clr">Limpar filtros</button> · Fonte: CVM, consulta SRE (Res. 160)</span></div>
+</div></div>
+<main><div class="wrap"><div id="out"></div><button class="more" id="more" hidden>Mostrar mais</button></div></main>
+</section>
+<section class="notes"><div class="wrap">
+<h2>Como ler e o que ainda falta</h2>
+<ul>
+<li><b>Fonte:</b> <a href="https://web.cvm.gov.br/sre-publico-cvm/#/consulta-oferta-publica">consulta de ofertas públicas do SRE da CVM</a>, a mesma tela do clipping, coletada em 8 dez 2026 às 14h50.</li>
+<li><b>Aba Volume ofertado:</b> todos os 3.849 requerimentos de 2026. <b>Aba Ofertas:</b> por enquanto, os requerimentos de <span id="per"></span>. O ano inteiro entra na lista na próxima atualização.</li>
+<li><b>% encarteirado:</b> só nas ofertas encerradas, é a quantidade colocada com instituições intermediárias do consórcio mais instituições financeiras ligadas ao emissor ou ao consórcio, dividida pelo total colocado (dados de encerramento na CVM), ponderada pelo volume da oferta.</li>
+<li><b>Taxa e indexador:</b> vêm do campo de remuneração de cada série (a final pós-bookbuilding quando existe, senão a máxima), resumidos em “CDI + x%”, “x% CDI”, “IPCA + x%” ou “Pré x% a.a.”. Cotas de FIDC, FII, FIP e FIF em geral não informam taxa.</li>
+<li><b>Isento de IR:</b> quando a oferta declara benefício fiscal (Lei 12.431, fundos de infra) e também para CRI, CRA, CDCA e fundos incentivados.</li>
+</ul>
+</div></section>
+<script type="text/plain" id="raw">st=Registro Concedido|Aguardando Bookbuilding|Oferta Encerrada
+tp=Outros títulos de securitização|Cotas de FIP|Certificados de Recebíveis Imobiliários|Cotas de FIDC|Debêntures|Notas Comerciais|Cotas de FII|Cotas de FIAGRO|Cédula de Produto Rural Financeira|Cotas de FIF|Certificados de Recebíveis do Agronegócio|Cotas de Fundos de Infra|Certificado de Direitos Creditórios do Agronegócio|Cotas de Funcine|Certificados de Recebíveis
+ld=ITAU BBA ASSESSORIA FINANCEIRA S.A|TMF BRASIL SERVICOS DE ADMINISTRACAO DE FUNDOS LTDA|ABC BRASIL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A.|QI CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A.|MERITO DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA.|BANCO BS2 S.A.|BANCO BRADESCO BBI S.A.|BANCO CITIBANK SA|CAIXA ECONOMICA FEDERAL|LIMINE TRUST DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS S.A.|VORTX DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA.|HABITASEC SECURITIZADORA SA|HEDGE INVESTMENTS DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA.|BANCO DAYCOVAL S.A.|HEMERA DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA|TERRA INVESTIMENTOS DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA|BANCO SANTANDER (BRASIL) S.A.|LETO FINANCIAL ADVISORY LTDA|LEVERAGE COMPANHIA SECURITIZADORA|B.SEC Companhia de Securitização|PLANNER CORRETORA DE VALORES S.A.|APEX GROUP DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A.|ASA ASSET MANAGEMENT LTDA.|ACTUAL DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS S.A.|BTG PACTUAL SERVIÇOS FINANCEIROS S/A DTVM|XP INVESTIMENTOS CCTVM S.A.|OPEA SECURITIZADORA S.A.|CIA PROVINCIA DE SECURITIZAÇÃO|HORIZON TRUST ADMINISTRAÇÃO FIDUCIÁRIA LTDA.|ECO. SEC. DTOS. CREDIT. AGRONEGÓCIOS S/A|ATIVA INVESTIMENTOS S.A. C.T.C.V.|BANCO BTG PACTUAL S/A|VERT COMPANHIA SECURITIZADORA|BARU DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA.|RIO BRAVO INVESTIMENTOS - DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA|GALAPAGOS CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A. - GLPG DTVM|FINVEST DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA.|INTER DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS|FINAXIS CORRETORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A.|BANCO BARI DE INVESTIMENTOS E FINANCIAMENTOS S.A|LIQI SECURITIZADORA S.A.|BAMBOO SECURITIZADORA S.A.|BTG PACTUAL INVESTMENT BANKING LTDA.|OLIVEIRA TRUST DTVM S.A.|RIZA SECURITIZADORA S.A.|ÉXES SECURITIZADORA S.A.|TRINUS CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A.|BRAVA GESTORA DE RECURSOS, CONSULTORIA E PARTICIPAÇÕES LTDA.|UBS BB Corretora de Câmbio, Títulos e Valores Mobiliários S.A.|CANAL COMPANHIA DE SECURITIZAÇÃO|ID CORRETORA DE TITULOS E VALORES MOBILIARIOS S.A.|NORONHA TRUST LTDA.|BR PARTNERS BANCO DE INVESTIMENTO S.A.|BANCO SAFRA S/A|GENIAL INVESTIMENTOS CORRETORA DE VALORES MOBILIÁRIOS S.A.|APEX DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A.|QORE DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA.|BANCO VOTORANTIM S.A.|AZUMI DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA.|BANCO RABOBANK INTERNATIONAL BRASIL S.A.|ARAUJO FONTES CONSULTORIA E NEGÓCIOS IMOBILIÁRIOS LTDA|GENIAL INSTITUCIONAL CCTVM S.A.|PRADA ADMINISTRADORA DE RECURSOS LTDA.|BR PARTNERS MERCADOS DE CAPITAIS LTDA.|INVESTCOOP ASSET MANAGEMENT LTDA.|CERES SECURITIZADORA S.A.|BSI CAPITAL SECURITIZADORA S.A.|RB INVESTIMENTOS DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS LTDA.|OSLO CAPITAL DISTRIBUIDORA DE TÍTULOS E VALORES MOBILIÁRIOS S.A.|NOVA S.R.M. ADMINISTRAÇÃO DE RECURSOS E FINANÇAS S/A|CONFRAPAR REP S.A|LIBERTAS ASSET S/A|BFL ADMINISTRAÇÃO DE RECURSOS LTDA
+pb=Profissional|Qualificado|Público Geral
+---
+28963|261208|0|0|OPEA ~S S.A.|0|0|00|1|2000000000|4|1ª série – Sênior BRL~970149254~CDI~CDI + 1,60%~30/12/2027^2ª série – Sênior USD~970149254~Pré~Pré 9,45% a.a.~30/12/2027^5ª série – Júnior BRL~29850746~CDI~CDI + 1,60%~30/12/2027^6ª série – Júnior USD~29850746~Pré~Pré 9,45% a.a.~30/12/2027
+28981|261208|0|1|TRENDS ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA - ~R|1|0|00|0|260000000|3|Subclasse A~260000000~~~^Subclasse B~260000000~~~^Subclasse C~260000000~~~
+28985|261208|0|2|OPEA ~S S.A.|2|0|00|0|55000000|1|Série Única~55000000~IPCA~IPCA + 11,85%~24/12/2036
+28688|261208|0|3|CREDERE ~F|3|0|00|0|17000001|1|2 EMISSAO SENIOR 4~17000001~~~
+28978|261208|0|3|G7 AGRO CAPITAL ~F ~R|3|0|00|0|3000000|1|3ª EMISSÃO SUBORDINADA~3000000~~~
+28965|261208|0|3|AZION ~F - ~R|4|1|00|0|2650000|1|SUBORDINA JÚNIOR 1ª EMISSÃO~2650000~~~
+28973|261208|0|3|AZION ~F - ~R|4|1|00|0|2650000|1|SUBORDINADA MEZANINO I - 1ª EMISSÃO~2650000~~~
+28958|261208|1|4|RIZA ~S S.A.|5|0|00|0|75000000|1|Debêntures, 1ª série (Seniores)~75000000~CDI~CDI + 10,00%~20/12/2032
+28984|261207|1|4|LABORATÓRIO TEUTO BRASILEIRO S.A.|0|0|00|0|600000000|1|Debêntures~600000000~CDI~CDI + 2,30%~07/12/2031
+28885|261207|0|4|USINA DE ENERGIA FOTOVOLTAICA PEDRO LEOPOLDO 2 S.A|6|0|10|1|139000000|2|1ª Série~118000000~IPCA~IPCA + 8,4856%~15/11/2040^2ª Série~21000000~IPCA~IPCA + 10,4813%~15/05/2042
+28883|261207|0|4|USINA DE ENERGIA FOTOVOLTAICA PEDRO LEOPOLDO I S.A|6|0|10|1|136000000|2|1ª Série~116000000~IPCA~IPCA + 8,5000%~15/11/2037^2ª Série~20000000~IPCA~IPCA + 10,6163%~15/05/2039
+28905|261207|1|5|TURIM 21 INVESTIMENTOS LTDA.|6|0|00|0|28000000|1|Série Única~28000000~CDI~CDI + 1,50%~13/05/2030
+28983|261207|0|4|AZUL LINHAS AEREAS BRASILEIRAS S.A.|7|0|00|0|145964000|1|Debêntures simples, não conversíveis em ~145964000~CDI~CDI + 1,50%~25/09/2029
+28977|261207|1|5|SMART CENTER COMERCIO DE MATERIAIS DE CONSTRUCAO LTDA|8|0|00|0|70000000|1|Notas Comerciais~70000000~CDI~CDI + 2,00%~14/12/2031
+28980|261207|1|5|G5 PARTNERS CONSULTORIA E PARTICIPACOES LTDA.|6|0|00|0|60000000|1|Série Única~60000000~CDI~CDI + 2,30%~15/12/2033
+28944|261207|0|3|TRIO ~F - ~R|9|0|00|0|5000000|1|1ª EMISSÃO DA 1ª SÉRIE DE COTAS MEZANINO~5000000~~~
+28976|261207|0|3|GLOBAL WELLNESS ~F ~R|10|0|00|0|80000000|2|1ª Emissão da Subclasse Sênior 1ª Série~70000000~~~^1ª Emissão da Subclasse Mezanino 1ª Séri~10000000~~~
+28975|261207|0|3|ATICCA ~F MULTISSETORIAL|3|0|00|0|10000000|1|MEZANINO VII~10000000~~~
+28974|261207|0|2|HABITASEC ~S SA|11|0|00|0|17639|1|75ªE_2ªS~17638678~CDI~CDI + 4,30%~29/05/2029
+28971|261207|0|2|HABITASEC ~S SA|11|0|00|0|65304636|1|75ªE_1ªS~65360038~CDI~CDI + 4,30%~20/05/2029
+28968|261207|0|3|OTIMA ~F|3|0|00|0|50000000|1|2ª EMISSÃO SUBORDINADA~50000000~~~
+28911|261207|0|4|TERMOAGRESTE S.A.|6|0|00|1|282530000|1|1ª série de debentures~282530000~CDI~CDI + 1,18%~23/05/2029
+28946|261207|0|6|CHESS JAFFA ~I DE ~R|12|1|00|0|99000000|1|Cota de FII~99000000~~~
+28910|261207|0|4|CENTRAIS ELETRICAS DO NORDESTE S.A. - CENE|6|0|00|1|890700000|1|1ª série de debentures~890700000~CDI~CDI + 1,18%~23/05/2029
+28908|261207|0|4|CENTRAIS ELETRICAS DA PARAIBA S.A. - EPASA|6|0|00|1|926770000|1|1ª série de debentures~926770000~CDI~CDI + 1,18%~23/05/2029
+28960|261207|0|7|COPA VI FIAGRO RESPONSABILIDADE LIMITADA|13|0|00|0|700000000|1|Cotas da 1ª Emissão~700000000~~~
+28935|261207|0|3|~F SOL CONSIG - ~R|14|0|00|0|9135450|1|12ª Emissão de Cotas Subordinadas Júnior~9135450~~~
+28940|261205|1|4|ARAGUAIA SANEAMENTO S.A.|15|1|10|0|41954000|1|Debênture~41954000~~~15/12/2039
+28961|261204|1|5|BTC PARTICIPACOES LTDA|6|0|00|0|50000000|1|Notas Comerciais~50000000~CDI~CDI + 1,05%~11/03/2027
+28817|261204|0|2|OPEA ~S S.A.|16|0|00|1|105000000|2|CRI - 1ª Série (CDI)~45000000~CDI~CDI + 3,00%~25/11/2041^CRI - 2ª Série (IPCA)~60000000~IPCA~IPCA + 10,6701%~25/11/2041
+28957|261204|1|3|CÍCLADES ~F ~R|17|0|00|0|556000000|2|Cotas Seniores~500000000~~~^Cotas Subordinadas~56000000~~~
+28959|261204|0|3|MV I ~F ~R|10|0|00|0|30000000|1|1ª Emissão da Subclasse Sênior 2ª Série~30000000~~~
+28953|261204|1|3|~F PF FGTS - ~R|6|0|00|0|980000000|3|Cotas Seniores~900000000~~~^Cotas Subordinadas Mezanino A~60000000~~~^Cotas Subordinadas Mezanino B~20000000~~~
+28956|261204|0|3|TCG IRON I ~F - ~R|4|1|00|0|9000005|1|COTAS DA SUBCLASSE SUBORDINADA JR DA CLA~9000005~~~
+28954|261204|0|3|TCG IRON I ~F - ~R|4|1|00|0|15000000|1|COTAS DA SUBCLASSE SÊNIOR DA 3ª SÉRIE DA~15000000~~~
+28952|261204|0|2|LEVERAGE COMPANHIA ~S|18|0|00|0|10000000|1|CRI da 2ª Série~10000000~CDI~CDI + 3,25%~23/08/2028
+28950|261204|0|2|B.SEC Companhia de Securitização|19|0|00|0|100000000|2|CRI~65000000~~Atualiz. + 8,5000% a.a.~19/05/2032^CRI~35000000~Pré~Pré 9,9286% a.a.~19/05/2032
+28945|261204|0|3|ACCRÉDITO ~F ~R|20|0|00|0|10000000|1|1ª (primeira) Emissão de Cotas da Subcla~10000000~~~
+28927|261204|0|3|CAMPANA ~F - ~R|14|0|00|0|14000000|1|1ª EMISSÃO DE COTAS SUBORDINADAS MEZANIN~14000000~~~
+28854|261203|2|3|PEQUIM ~F|0|0|00|1|80000000|1|Sênior~80000000~~~
+28947|261203|0|3|DAYCOVAL D582 ~V EM DIREITOS CREDITÓRIOS|13|0|00|0|250000000|2|1ª EMISSÃO DE COTAS SENIORES DA 1ª SÉRIE~150000000~~~^1ª EMISSÃO DE COTAS SUBORDINADAS~100000000~~~
+28929|261203|1|0|VERT COMPANHIA ~S|16|0|00|0|4750000000|3|1a Série~4150000000~CDI~CDI + 1,20%~09/12/2031^2a Série~350000000~CDI~CDI + 2,00%~09/12/2031^3a Série~250000000~CDI~CDI + 4,00%~09/12/2031
+28949|261203|0|1|CSS II FUNDO DE INVESTIMENTO EM COTAS DE FUNDOS DE INVESTIMENTO EM PARTICIPAÇÕES MULTIESTRATÉGIA -|21|0|00|0|30000000|1|1ªEmissão de cotas de FIP~30000000~~~
+28948|261203|1|5|METALURGICA SCHADEK LTDA|6|0|00|0|50000000|1|Notas Comerciais~50000000~CDI~CDI + 2,30%~09/12/2031
+28853|261203|2|4|COMPANHIA BRASILEIRA DE DISTRIBUICAO AUTOMOTIVA S.A|16|0|00|1|400000000|1|Debêntures~400000000~CDI~CDI + 1,25%~03/12/2029
+28903|261203|1|8|VIRALCOOL - ACUCAR E ALCOOL LTDA.|22|0|10|0|100000000|1|CPR-F~100000000~CDI~CDI + 1,70%~10/12/2031
+28862|261203|0|4|MOVIDA PARTICIPAÇÕES S.A.|0|0|00|1|800000000|1|30 Emissão~800000000~CDI~CDI + 2,50%~20/11/2029
+28943|261203|0|3|FRATELLICRED ~F|23|0|00|0|10000000|1|1ª EMISSÃO SUBORDINADA JUNIOR~10000000~~~
+28942|261203|0|3|MAIS TODOS ~F ~R|13|0|00|0|16000000|1|3ª EMISSÃO DA 3ª SÉRIE DE COTAS DA A MEZ~16000000~~~
+28941|261203|0|1|WASTE ~V EM PARTICIPAÇÕES EM INFRAESTRUTURA ~R|21|0|00|0|2000000|1|2ª EMISSÃO DE COTAS DE FIP~2000000~~~
+28939|261203|0|3|MAIS TODOS ~F ~R|13|0|00|0|6000000|1|1ª EMISSÃO DA 3ª SÉRIE DE COTAS MEZANINO~6000000~~~
+28932|261203|0|9|ARZ DWIGHT REAL ESTATE CREDIT PÓSFIXADO I FI MULTIMERCADO INVESTIMENTO NO EXTERIOR CP RL|24|1|00|0|125000000|1|COTAS DE FIF~125000000~~~
+28936|261203|0|3|MAIS TODOS ~F ~R|13|0|00|0|20000000|1|3ª EMISSÃO DA 3ª SÉRIE DE COTAS SENIORES~20000000~~~
+28920|261203|1|3|GRAVATÁ I ~F CRÉDITO CONSIGNADO DE RESP LIMITADA|25|0|00|0|492500000|3|Cotas Seniores~425000000~~~^Cotas Subordinadas Mezanino A~50000000~~~^Cotas Subordinada Mezanino B~17500000~~~
+28934|261203|0|3|SUPERNOVA ~F MULTISSETORIAL LP|3|0|00|0|3000000|1|SENIOR 4~3000000~~~
+28930|261203|0|2|OPEA ~S S.A.|26|0|00|0|100000000|1|633~100000000~CDI~CDI + 3,5000%~25/09/2031
+28931|261203|0|3|CRÉDITO ENERGIA ~F ~R|3|0|00|0|40000000|1|3ª EMISSÃO UNICA~40000000~~~
+28882|261203|0|2|CIA PROVINCIA DE SECURITIZAÇÃO|27|0|00|0|7186000|1|2ª série~7186000~CDI~CDI + 4,25%~27/11/2031
+28928|261203|0|3|AMANA ~VS EM COTAS DE ~F|13|0|00|0|35000000|1|Cotas da 1ª Emissão~35000000~~~
+28873|261203|0|3|ONNI FUNDO DE INVESTIMENTO EM DIREITOS CREDITÓRIOS|14|0|00|0|14000000|1|3ª SÉRIE DE COTAS SENIORES~14000000~~~
+28872|261203|0|3|ONNI FUNDO DE INVESTIMENTO EM DIREITOS CREDITÓRIOS|14|0|00|0|4000000|1|1ª EMISSÃO DE COTAS SUBORDINADAS MEZANIN~4000000~~~
+28926|261203|0|2|LEVERAGE COMPANHIA ~S|18|0|00|0|15000000|1|CRI da Série Única~15000000~CDI~CDI + 5,50%~02/12/2031
+28923|261202|0|1|FOOTWISE ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA - ~R|28|0|00|0|20000000|1|Classe A~20000000~~~
+28925|261202|1|4|OCEANPACT SERVIÇOS MARÍTIMOS S.A.|0|0|00|0|500000000|1|Série Única~500000000~CDI~CDI + 1,75%~20/12/2031
+28915|261202|0|10|ECO. SEC. DTOS. CREDIT. AGRONEGÓCIOS S/A|29|1|00|0|100000000|4|CERTIFICADO DE RECEBÍVEIS DO AGRONEGÓCIO~70000000~CDI~110% CDI~21/06/2032^CERTIFICADO DE RECEBÍVEIS DO AGRONEGÓCIO~10000000~CDI~CDI + 6,0000%~21/06/2032^CERTIFICADO DE RECEBÍVEIS DO AGRONEGÓCIO~10000000~CDI~CDI + 10,0000%~21/06/2032^CERTIFICADO DE RECEBÍVEIS DO AGRONEGÓCIO~10000000~CDI~CDI + 12,0000%~21/06/2032
+28921|261202|1|4|RAIA DROGASIL S.A.|0|0|00|0|500000000|1|Debentures Simples~500000000~CDI~CDI + 0,30%~10/12/2029
+28913|261202|0|9|CANUMA CAPITAL MB US REAL ESTATE PRIVATE CREDIT ~V FINANCEIRO MULTIMERCADO|25|1|00|0|75000000|1|CLASSE ÚNICA~75000000~~~
+28919|261202|0|9|FPR ~V FINANCEIRO MULTIMERCADO CRÉDITO PRIVADO - ~R|30|0|00|0|20000000|1|FPR FUNDO DE INVESTIMENTO FINANCEIRO MUL~20000000~~~
+28895|261202|0|4|ASB ATIVOS DE SANEAMENTO DO BRASIL SA|31|0|00|0|77500000|1|Debêntures~77500000~CDI~CDI + 5%~01/12/2028
+28914|261202|1|0|ÉXES ~S S.A.|17|0|00|0|100000000|1|Debentures Securitizadas~100000000~CDI~CDI + 0,50%~05/12/2028
+28916|261202|0|3|~V EM DIREITOS CREDITÓRIOS SETHI CONSIGNADO PRIVADO I ~R|13|0|00|0|132000000|4|Cotas Seniores da 1ª Série da 1ª Emissão~105000000~~~^Mezanino A da 1ª Série da 1ª Emissão~15000000~~~^Mezanino B da 1ª Série da 1ª Emissão~7500000~~~^Mezanino C da 1ª Série da 1ª Emissão~4500000~~~
+28918|261202|0|3|ASA SPECIAL SITUATIONS ~F ~R|3|0|00|0|20000000|1|Emissão das Cotas Seniores da 4ª (quarta~20000000~~~
+28917|261202|0|9|ORIZ JUS IV FEEDER ~V MULTIMERCADO CRÉDITO PRIVADO|25|0|00|0|20000000|1|Cotas FIF~20000000~~~
+28401|261202|2|2|OPEA ~S S.A.|25|2|00|1|640000000|2|CRI 1ª Série~640000000~CDI~98,00% CDI~18/11/2033^CRI 2ª Série~800000000~~~21/11/2035
+28871|261202|0|0|VERT COMPANHIA ~S|32|0|00|0|58000000|1|Série única~58000000~CDI~CDI + 6,50%~17/11/2031
+28842|261202|2|5|CROWN LIFT TRUCKS DO BRASIL - COMERCIO DE EMPILHADEIRAS LTDA|0|0|00|1|120000000|1|Série única~120000000~IPCA~IPCA + 9,78%~15/11/2031
+28877|261202|0|3|FORNECEDORES VB ~F ~R|6|0|00|1|170000000|1|Sênior~170000000~Pré~Pré 0,95% a.a.~
+28840|261202|2|7|BRA AGROQUÍMICA FIAGRO - ~R|0|0|00|1|70000000|1|Cotas Senior~70000000~~~
+28849|261202|0|2|BARI ~S S.A.|5|1|00|0|20000000|1|2a série~20000000~~~17/08/2029
+28912|261202|0|3|~F IOX I|33|0|00|0|50000000|1|COTAS DE FIDC DA SUBCLASSE SUB JÚNIOR~50000000~~~
+28880|261202|0|11|SPARTA PRÉ 2032 FUNDO INCENTIVADO DE INVESTIMENTO FINANCEIRO EM INFRAESTRUTURA RENDA FIXA CP RL|25|2|10|1|250000000|1|Cota Única~250000000~~~
+28909|261202|0|9|G5 ALLOCATION F REAL ESTATE I ~V FINANCEIRO MULTIMERCADO|24|0|00|0|2700000|1|Cotas de FIF~2700000~~~
+28906|261202|0|6|RIO BRAVO RECEBÍVEIS IMOBILIÁRIOS ~I DE ~R|34|0|00|0|384218589|1|Classe e Série Única~384218589~~~
+28907|261202|0|0|TRAVESSIA ~S S.A.|35|0|00|0|21300000|1|1ª Série~21300000~CDI~CDI + 4,00%~28/07/2031
+28876|261202|0|3|MORRO VERMELHO ~F ~R|36|0|00|0|60000000|2|Cota Subclasses Senior~42000000~~~^Cotas de Subclasse Subordinada Júnior~18000000~~~
+28889|261202|1|4|EDF BRASIL HIDRO PARTICIPACOES S.A.|6|0|00|0|1800000000|1|Debêntures Simples~1800000000~CDI~CDI + 1,15%~15/12/2035
+28881|261201|1|4|WINITY S.A.|16|0|10|0|160000000|1|DEBÊNTURES SIMPLES~160000000~IPCA~IPCA +~15/12/2036
+28828|261201|2|4|EPR INFRAESTRUTURA 2 S.A|0|0|00|1|100000000|1|Debentures Simples~100000000~CDI~CDI + 2,15%~01/03/2027
+28904|261201|0|1|INFRA III ~V EM PARTICIPAÇÕES EM INFRAESTRUTURA ~R|35|0|11|0|10000000|1|1ª Emissão - Subclasse A~10000000~~~
+28825|261201|2|0|VERT COMPANHIA ~S|6|0|00|1|850000000|1|Debêntures Simples (Securitizada)~850000000~CDI~CDI + 2,10%~24/11/2032
+28814|261201|0|6|XP OFFICE PRIME II ~I|25|2|00|1|1875000000|1|Classe Única~1875000000~~~
+28901|261201|0|9|INTER CDI 92 FIC DE FUNDO INCENTIVADO DE INVESTIMENTO FINANCEIRO EM INFRA RF RESP LIMITADA|37|1|00|0|336000000|1|Classe única~336000000~~~
+28902|261201|0|9|T1 FUNDO INCENTIVADO DE INVESTIMENTO FINANCEIRO EM INFRAESTRUTURA RENDA FIXA|24|0|00|0|20000000|1|COTA DE FIF~20000000~~~
+28836|261201|0|3|~F TARGET TRADING - ~R|35|0|00|0|10000000|1|3ª Emissão 1ª Série Sênior~10000000~~~
+28900|261201|0|9|TRECCHINA ~V FINANCEIRO MULTIMERCADO|24|0|00|0|65000000|1|COTA DE FIF~65000000~~~
+28896|261201|0|3|VAREJO PLUS ~F FINANCEIROS DE ~R|10|0|00|0|6000000|1|1ª Emissão da Subclasse Mezanino C 2ª Sé~6000000~~~
+28890|261201|0|3|LOTUS PERFORMANCE ~F MULTISEGMENTOS|38|0|00|0|80000000|1|17ª Serie Senior~80000000~~~
+28894|261201|0|3|VAREJO PLUS ~F FINANCEIROS DE ~R|10|0|00|0|12000000|1|1ª Emissão da Subclasse Mezanino B 3ª Sé~12000000~~~
+28893|261201|0|3|VAREJO PLUS ~F FINANCEIROS DE ~R|10|0|00|0|6000000|1|1ª Emissão da Subclasse Mezanino A 3ª Sé~6000000~~~
+28892|261201|0|1|IOX BELLAS ARTES ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA - ~R|1|0|00|0|100000000|1|Subclasse A~100000000~~~
+28891|261201|0|3|VAREJO PLUS ~F FINANCEIROS DE ~R|10|0|00|0|96000000|1|1ª Emissão da Subclasse Sênior 3ª Série~96000000~~~
+28869|261201|0|3|AUDAX LION ~F DE ~R|3|0|00|0|90000000|3|SENIOR 8~60000000~~~^SENIOR 9~25000000~~~^MEZANINO 6~5000000~~~
+28858|261201|0|2|CIA PROVINCIA DE SECURITIZAÇÃO|27|0|00|0|63000000|1|série única~63000000~CDI~CDI + 5,50%~25/11/2032
+28850|261201|0|3|VECTOR ~F MULTISSETORIAL|14|0|00|0|10000000|1|10ª Série de Cotas Seniores~10000000~~~
+28852|261201|0|3|SOLIS PINE MULTI-ENTES ~F - ~R|14|0|00|0|4065760|1|2ª EMISSÃO DE COTAS SUBORDINADAS MEZANIN~4065760~~~
+28875|261201|2|12|CIA PROVINCIA DE SECURITIZAÇÃO|27|0|00|0|30000000|1|1ª série~30000000~CDI~CDI + 4,43%~11/05/2032
+28888|261130|0|1|VALORA INFRA ARTESAN FIP EM INFRAESTRUTURA RESP LIMITADA|0|1|00|0|202000000|2|Cotas Sêniores~170000000~~~^Cotas Subordinadas~32000000~~~
+28884|261130|1|3|ISAAC ~F DO SEGMENTO DE SERVIÇOS EDUCACIONAIS|6|0|00|0|300000000|1|Cotas Seniores~300000000~~~
+28887|261130|1|0|OPEA ~S S.A.|0|0|00|0|1800000000|1|Debêntures Securitizadas~1800000000~CDI~CDI + 0,35%~15/01/2030
+28813|261130|2|0|VERT COMPANHIA ~S|2|0|00|1|250000000|1|Debêntures~250000000~CDI~CDI + 2,00%~27/11/2029
+28829|261130|2|5|PARU PARTICIPACOES LTDA|6|0|00|1|15000000|1|Notas Comerciais~15000000~CDI~CDI + 4,22%~30/11/2031
+28826|261130|2|3|KASTEN ~F|0|0|00|1|50000000|1|1ª Emissão de Cotas Seniores da 3ª Série~50000000~~~
+28833|261130|2|4|REVITA ENGENHARIA S.A.|7|0|00|1|100000000|1|Debêntures simples, não conversíveis em ~100000000~CDI~CDI + 2,15%~25/11/2031
+28726|261130|2|4|EDP ESPIRITO SANTO DISTRIBUIÇÃO DE ENERGIA S.A.|6|0|00|1|900000000|2|Debêntures 1ª série~600000000~CDI~CDI + 0,58%~25/11/2031^Debêntures 2ª série~300000000~CDI~CDI + 0,64%~25/11/2032
+28736|261130|2|4|EDP SÃO PAULO DISTRIBUIÇÃO DE ENERGIA S.A.|6|0|00|1|200000000|1|Debêntures~200000000~CDI~CDI + 0,58%~25/11/2031
+28879|261130|0|6|CINQUE TERRE ~I ~R|35|0|00|0|3000000|1|1ª Emissão Subordinada~3000000~~~
+28878|261130|0|6|CINQUE TERRE ~I ~R|35|0|00|0|13000000|1|1ª Emissão Sênior~13000000~~~
+28757|261130|0|3|SPT CAPITAL ~F ~R|23|0|00|0|5000000|1|1ª EMISSÃO DE COTAS DA SUBLCASSE MEZANIN~5000000~~~
+28789|261130|2|5|BELMICRO TECNOLOGIA S/A|8|0|00|1|70000000|1|Notas Comerciais da 11ª Emissão~70000000~CDI~CDI + 2,30%~26/11/2029
+28874|261130|0|2|BARI ~S S.A.|39|0|00|0|110000000|1|Série única~110000000~CDI~CDI + 3,40%~24/10/2031
+28857|261130|0|6|AMAZÔNIA PATRIMONIAL FUNDO DE INVESTIMENTO IMOBILIÁRIO|13|0|00|0|165560000|1|1ª EMISSÃO DE COTAS~165560000~~~
+28865|261130|0|2|LIQI ~S S.A.|40|0|10|0|35000000|2|CRI Sêniores~26250000~CDI~CDI + 2,50%~26/11/2029^CRI Subordinados~8750000~CDI~CDI + 4,50%~26/11/2029
+28870|261130|0|7|AGRO DEFENDER FI FIAGRO NAS CADEIAS PRODUTIVAS AGRO - DIREITOS CREDITÓRIOS RESP LIMITADA|21|0|00|0|50000000|1|2ª emissão da 4ª Série de Cotas Seniores~50000000~~~
+28866|261130|0|2|BARI ~S S.A.|39|0|00|0|70000000|1|Série Única~70000000~IPCA~IPCA + 11,30%~26/11/2031
+28868|261130|0|6|RAIZZ DESENVOLVIMENTO III ~I ~R|10|0|00|0|30000000|1|Cotas Subclasse B~30000000~~~
+28846|261130|0|3|SARFATY NP ~F ~R|14|0|00|0|8198240|1|2ª Emissão de Cotas Subordinadas Júnior~8198240~~~
+28864|261130|0|2|LEVERAGE COMPANHIA ~S|18|0|00|0|62432000|1|CRI da Série Única~62432000~IPCA~IPCA + 14,00%~23/10/2047
+28859|261127|1|3|MAXTRACK FIDC RECEBÍVEIS COMERCIAIS DE ~R|0|0|00|0|48000000|1|Sênior~48000000~~~
+28860|261127|0|4|COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO|0|0|00|0|20658255|1|Debentures Simples~20658255~CDI~CDI + 2,50%~10/11/2028
+28861|261127|0|3|WAY ENGELUZ ~F ~R|21|0|00|0|20000000|1|4º emissão de cotas de FIDC~20000000~~~
+28856|261127|1|0|VERT COMPANHIA ~S|35|0|00|0|1200000000|3|1ª Série~570078000~CDI~CDI + 2,80%~29/10/2030^2ª Série~229922000~CDI~CDI + 5,00%~29/10/2030^3ª Série~400000000~CDI~CDI + 2,80%~29/10/2026
+28812|261127|2|5|AMAZONAS LESTE LTDA|6|0|00|1|35000000|1|Série Única~35000000~CDI~CDI + 2,56%~25/11/2031
+28839|261127|0|0|CANAL COMPANHIA DE SECURITIZAÇÃO|35|0|00|0|500000000|3|Classe Sênior~350000000~CDI~CDI + 7,00%~18/11/2031^Subordinada Mezanino~50000000~CDI~CDI + 9,00%~18/11/2031^Subordinada Júnior~100000000~CDI~CDI + 7,00%~18/11/2031
+28822|261127|2|5|TEX COURIER S.A|0|0|00|1|50000000|1|Série Única~50000000~CDI~CDI + 2,50%~15/11/2030
+28699|261127|0|1|DAYCOVAL D91 ~V EM PARTICIPAÇÕES|0|1|11|1|250000000|3|Série Senior~175000000~~~^Cotas Mezanino~43750000~~~^Cotas Subordinadas~31250000~~~
+28851|261127|0|3|GV CONSIGNADO PÚBLICO II ~F ~R|3|0|00|0|160000000|3|1° EMISSÃO DE COTAS DA SUBCLASSE SUBORDI~20000000~~~^1° Emissão Cotas Subordinadas Mezanino~20000000~~~^1ª  EMISSÃO DA 1ª SÉRIE DE COTAS SÊNIOR~120000000~~~
+28727|261127|2|5|ALARES INTERNET PARTICIPAÇÕES S/A|6|0|00|1|140000000|1|Notas Comerciais - série única~140000000~CDI~CDI + 2,62%~19/11/2028
+28834|261127|0|3|~F TARGET TRADING - ~R|35|0|00|0|1000000|1|2ª Emissão da Subordinada~1000000~~~
+28848|261127|0|3|BRASILCARD SOLIS AF1 FIDC MERCANTIS DE ~R|13|0|00|0|75000000|2|Cotas Seniores da 3ª Série da 1ª Emissão~65625000~~~^Mezanino da 3ª Série da 1ª Emissão~9375000~~~
+28835|261127|0|3|DIRECTCON ~V DIREITOS CREDITÓRIOS DE ~R|41|0|00|0|70000000|2|EMISSÃO DA SUBCLASSE SÊNIOR - 1ª EMISSÃO~50000000~~~^EMISSÃO DA SUBCLASSE MEZANINO 1ª EMISSÃO~20000000~~~
+28773|261126|2|0|OPEA ~S S.A.|42|0|00|1|500000000|1|Série Única~500000000~CDI~CDI + 2,60%~28/11/2030
+28845|261126|0|3|BASSO ~F|3|0|00|0|25000000|2|SENIOR 35~20000000~~~^MEZANINO XVI~5000000~~~
+28844|261126|0|3|~F CAP - ~R|43|0|00|0|5505000|1|2ª emissão de Cotas Seniores da 4ª Série~5505000~~~
+28761|261126|2|5|Administradora Geral de Estacionamento S.A.|6|0|00|1|50000000|1|Notas Comerciais~50000000~CDI~CDI + 1,39%~26/11/2029
+28774|261126|2|5|FRISIA COOPERATIVA AGROINDUSTRIAL|0|0|00|1|1000000|1|Notas Comerciais~1000000~CDI~CDI + 1,75%~30/10/2033
+28697|261126|2|7|GUANABARA - MKL ~V NAS CADEIAS PRODUTIVAS DO AGRONEGÓCIO - RESP. LIMITADA|0|0|00|1|250000000|1|Cota Sênior~250000000~CDI~CDI + 2,75%~
+28843|261126|2|4|AZUL LINHAS AEREAS BRASILEIRAS S.A.|7|0|00|0|149113000|1|Debêntures simples, não conversíveis em ~149113000~CDI~CDI + 1,50%~25/09/2029
+28823|261126|0|2|OPEA ~S S.A.|26|0|00|0|21000000|1|Classe Única - 3ª Série da Emissão 458~21000000~CDI~CDI + 4,25%~22/02/2029
+28163|261126|2|2|B.SEC Companhia de Securitização|42|1|00|1|526670000|6|1a série~208084000~CDI~96,0000% CDI~17/11/2036^2a série~100005000~Pré~Pré 14,2208% a.a.~17/11/2036^3a série~32320000~IPCA~IPCA + 6,9927%~17/11/2036^4a série~82156000~CDI~96,0000% CDI~18/11/2041^5a série~85975000~Pré~Pré 14,4966% a.a.~18/11/2041
+28683|261126|2|4|HALEX ISTAR INDUSTRIA FARMACEUTICA SA|16|0|00|1|163196000|1|Debêntures~163196000~Pré~Pré 4,00% a.a.~06/11/2031
+28841|261126|0|3|EUROZAN FOMENTO ~F|23|0|00|0|20000000|1|COTAS FIDC - SUBORDINADA JUNIOR - 1ª EMI~20000000~~~
+28837|261126|2|6|PRIMO ~I ~R|20|0|00|0|17000000|1|1ª (primeira) Emissão do Primo FII~17000000~~~
+28838|261126|2|6|STIVALE ~I ~R|20|0|00|0|422000000|1|1ª (primeira) emissão do Stivale FII~422000000~~~
+28725|261126|0|3|5C ~V EM COTAS DE FUNDOS DE INVESTIMENTO EM DIREITOS CREDITÓRIOS|24|0|00|0|10000000|1|COTA DE FIDC - 2ª série SNR, 2ª série ME~10000000~~~
+28702|261126|2|5|RM TERCEIRIZACAO E GESTAO DE RECURSOS HUMANOS LTDA|8|0|00|1|50000000|1|Notas Comerciais~50000000~CDI~CDI + 1,80%~27/05/2029
+28827|261126|0|3|JAZZ - CRÉDITO PESSOAL ~F - ~R|43|0|00|0|80000000|3|Cotas Subordinadas Juniores A~30000000~~~^Cotas Subordinadas Juniores B~30000000~~~^Cotas Seniores~50000000~~~
+28830|261126|0|2|RIZA ~S S.A.|44|0|00|0|30079000|1|5ª~30079000~~Atualiz. + 12,50% a.a.~19/03/2030
+28832|261126|0|3|KINEA SOSU BOREAL ~F ~R|21|0|00|0|50000000|1|1ªEmissão de cotas de FIDC~50000000~~~
+28824|261126|0|7|CAPSICUM ~V NAS CADEIAS PRODUTIVAS DO AGRONEGÓCIO II - FIAGRO - RESP LIMITADA|43|0|00|0|100000000|2|Cotas Seniores~15000000~~~^Cotas Mezanino~85000000~~~
+28402|261125|0|3|~F TURBI I DE ~R|0|0|00|1|500000000|2|Cotas Seniores da 7ª Série~400000000~~~^Cotas Mezanino C~100000000~~~
+28821|261125|0|9|ITAÚBA REDE FUNDO INCENTIVADO DE INVESTIMENTO FINANCEIRO EM INFRAESTRUTURA RENDA FIXA RESP LIMITADA|0|1|00|0|5000000000|2|1ª Série~2500000000~~~^2ª Série~2500000000~~~
+28820|261125|2|2|OPEA ~S S.A.|26|0|00|0|100000000|1|4ª Série~100000000~CDI~CDI + 2,0000%~27/03/2034
+28818|261125|0|3|DISAM CASH - FIDC AGRONEGÓCIO DE RESPONSABILIDADE ILIMITADA|13|0|00|0|80000000|1|1ª Emissão de Cotas da 5ª Série Sênior~80000000~~~
+28698|261125|2|4|COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO|0|0|00|1|92199906|1|1a série~92199906~CDI~CDI + 2,50%~10/11/2028
+28791|261125|2|2|VERT COMPANHIA ~S|6|0|00|1|28500000|1|Série Única~28500000~IPCA~IPCA + 8,84%~21/12/2037
+28708|261125|0|2|ÉXES ~S S.A.|45|0|00|0|26505000|1|CRI~26505000~~~27/03/2030
+28809|261125|0|9|VEGA SPECIAL OPPORTUNITIES II ~V FINANCEIRO MULTIMERCADO|24|0|00|0|300000000|1|COTA DE FIF - SUBCLASSE A E/OU B~300000000~~~
+28795|261125|0|2|OPEA ~S S.A.|46|0|00|0|11740000|1|2ª Série dos CRI.~11740000~IPCA~IPCA + 13,0000%~20/12/2028
+28805|261125|0|1|FIP BRAVO CONVEXIDADE POSITIVA ~V EM PARTICIPAÇÕES CAPITAL SEMENTE RESPONSABILIDA|47|0|00|0|2700000|1|Classe Única~2700000~~~
+28797|261125|0|3|SBK CAPITAL ~F MULTISSETORIAL ~R|3|0|00|0|20000000|3|SENIOR 17~5000000~~~^SENIOR 18~5000000~~~^SENIOR 19~10000000~~~
+28815|261125|0|2|VERT COMPANHIA ~S|32|0|00|0|95997000|1|Série Única~95997000~CDI~CDI + 4,00%~30/03/2028
+28649|261125|0|3|APG SAFIRA ~F DE ~R|3|0|00|0|15000000|2|1ª  EMISSÃO DA 2ª  SÉRIE DE COTAS SENIOR~10000000~~~^1ª Emissão das Cotas  Mezanino da 2ª Ser~5000000~~~
+28745|261124|2|2|VERT COMPANHIA ~S|6|0|00|1|28500000|2|Classe sênior~22800000~IPCA~IPCA + 8,51%~21/12/2037^Classe subordinada~5700000~IPCA~IPCA + 10,13%~21/12/2037
+28706|261124|2|4|VLI MULTIMODAL S.A|42|0|00|1|800000000|1|Debentures~800000000~CDI~CDI + 0,51%~25/11/2029
+28811|261124|2|5|EQUATORIAL S.A.|0|0|00|0|3000000000|1|Notas Comerciais~3000000000~CDI~CDI + 0,20%~10/01/2027
+28756|261124|1|4|CONCESSIONARIA DAS LINHAS 5 E 17 DO METRO DE SAO PAULO S.A.|48|0|00|0|800000000|1|Debêntures~800000000~CDI~CDI + 0,82%~16/11/2029
+28810|261124|0|3|CONSIGNADOS XVI ~F ~R|21|0|00|0|57600000|1|1ª EMISSÃO DA SUBCLASSE DE COTAS SENIORE~57600000~~~
+28731|261124|0|2|CANAL COMPANHIA DE SECURITIZAÇÃO|49|0|00|0|41626000|2|CRI Classe Sênior~21731000~IPCA~IPCA + 11,30%~22/12/2036^CRI Classe Subordinada~19895000~IPCA~IPCA + 0,0001%~23/01/2045
+28713|261124|0|3|~F KINEA CRÉDITO ESTRUTURADO ~R|0|1|00|1|383901680|1|Terceira Emissão~383901680~~~
+28806|261124|0|3|CONSIGNADOS XVI ~F ~R|21|0|00|0|7200000|1|SÉRIE A - SUBORDINADA MEZANINO PREFERENC~7200000~~~
+28799|261124|2|2|OPEA ~S S.A.|35|0|00|0|140636000|1|1ª Série da 615ª Emissão de CRI da Opea~140636000~CDI~CDI + 2,50%~29/11/2027
+28808|261124|0|7|AC RIHAB ~V FIAGRO IMOBILIARIO ~R|50|0|00|0|2000000|1|COTAS DE FUNDO FECHADO~2000000~~~
+28807|261124|0|3|ALTLAW CAPITAL FUNDO DE INVESTIMENTO EM DIREITOS CREDITÓRIOS NÃO PADRONIZADO RESP LIMITADA|50|0|00|0|2500000|1|COTAS DE FUNDO FECHADO~2500000~~~
+28804|261124|0|3|COOPERA ~F - ~R|13|0|00|0|25000000|1|3ª EMISSÃO DA 2ª SÉRIE DAS COTAS SENIORE~25000000~~~
+28803|261124|0|3|CONSIGNADOS XVI ~F ~R|21|0|00|0|1440000|1|SÉRIE A -SUBCLASSE SUBORDINADA MEZANINO ~1440000~~~
+28802|261124|0|3|CONSIGNADOS XVI ~F ~R|21|0|00|0|4032000|1|1ª EMISSÃO DA SUBCLASSE SUBORDINADA JÚNI~4032000~~~
+28777|261124|0|3|CAMPANA ~F - ~R|14|0|00|0|5000183|1|7ª Emissão de Cotas Subordinadas Júnior~5000183~~~
+28779|261124|0|3|~F SOL CONSIG - ~R|14|0|00|0|25000000|1|1ª EMISSÃO DE COTAS SUBORDINADAS MEZANIN~25000000~~~
+28734|261124|0|3|DIRETTO NC CONSIGNADO FUNDO DE INVESTIMENTO EM DIREITOS CREDITORIOS DE ~R|13|0|00|0|54000000|2|3ª Emissão da 1ª Série Sênior~48000000~~~^3ª Emissão da 1ª Série Mezanino~6000000~~~
+28747|261124|0|7|PRODUZA KGM FUNDO DE INVESTIMENTO NAS CADEIAS PRODUTIVAS DO AGRONEGÓCIO RESPONSABILIDADE LIMITADA|13|0|00|0|42500000|2|Cotas Seniores da 1ª Série da 1ª Emissão~30000000~~~^Mezanino A da 1ª Série da 1ª Emissão~12500000~~~
+28801|261124|0|3|CONSIGNADOS XVI ~F ~R|21|0|00|0|1728000|1|1ª EMISSÃO DA SUBCLASSE SUBORDINADA JÚNI~1728000~~~
+28800|261124|0|1|GERMINARE ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA ~R|51|0|00|0|150000000|1|Cotas FIP~150000000~~~
+28696|261124|0|3|DAYCOVAL POUPA CLT FIDC ~R|13|0|00|0|50000000|5|1ª  EMISSÃO DA SUBCLASSE DE COTAS SENIOR~35000000~~~^1ª EMISSÃO DA SUBCLASSE DE COTAS MEZANIN~5000000~~~^1ª  EMISSÃO DA SUBCLASSE DE COTAS MEZANI~2500000~~~^1ª EMISSÃO DAS SUBCLASSES DE COTAS MEZAN~2500000~~~^1ª EMISSÃO DE COTAS SUBORDINADAS~5000000~~~
+28796|261124|0|6|PRIME SQUARE ~I ~R|52|0|00|0|50250000|2|Cotas Subclasse A~50000000~~~^Cotas Subclasse B~250000~~~
+28794|261124|0|2|B.SEC Companhia de Securitização|19|0|00|0|21600000|2|CRI~10800000~Pré~Pré 2,75% a.a.~23/11/2029^CRI~10800000~Pré~Pré 5,25% a.a.~23/11/2029
+28793|261124|2|3|VDP ~F CRÉDITO PRIVADO - ~R|0|0|00|0|20000000|1|Serie Sênior~20000000~~~
+28743|261123|2|2|OPEA ~S S.A.|0|0|00|1|421399000|2|CRI Sênior~210699000~IPCA~IPCA + 8,62%~16/08/2032^CRI Sub~210700000~IPCA~IPCA + 8,62%~16/12/2041
+28792|261123|1|4|COMPANHIA DE GÁS DE MINAS GERAIS - GASMIG|25|0|00|0|350000000|1|Série Única~350000000~CDI~CDI + 0,65%~04/12/2034
+28790|261123|0|3|BC CONSÓRCIO II ~F ~R|43|0|00|0|99750000|2|Cotas Seniores da 2ª Série~89250000~~~^Cotas Mezanino da 2ª Série~10500000~~~
+28788|261123|0|9|SPECTRA VII LATAM ~V FINANCEIRO|24|0|00|0|100000000|1|COTA DE FIF - SUBCLASSE A, B E C~100000000~~~
+28787|261123|0|6|ALTITUDE PRIVATE MARKETS ~I - ~R|21|0|00|0|17000000|1|1ª emissão de cotas Valor Mobiliário~17000000~~~
+28785|261123|2|2|OPEA ~S S.A.|26|0|00|0|43906000|1|2ª Série~43906000~IPCA~IPCA + 11,17%~10/01/2037
+28786|261123|0|3|BELAT BRASIL ~F - ~R|21|0|00|0|16000000|3|1ª emissão de cotas Sênior~10000000~~~^1ª emissão de cotas Subordinadas Júnior ~3000000~~~^1ª Emissão de cotas subordinadas Júnior ~3000000~~~
+28784|261123|0|9|SAFRA MANAGER DATA CENTER IA II FIF CLASSE DE INV EM COTAS MULT CRÉDITO PRIVADO RESP LIMITADA|53|0|00|0|100000000|1|COTAS DE FIF~100000000~~~
+28776|261123|0|1|2C CAPITAL ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA - ~R|51|0|00|0|62000000|1|COTAS DE FIP~62000000~~~
+28783|261123|0|3|RIZA KRATOS ~F ~R|54|0|00|0|4000000|1|Cotas de FIDC~4000000~~~
+28782|261123|0|3|IMPULSE CREDIT I ~F NÃO PADRONIZADOS|15|0|00|0|5000000|1|COTAS FIDC - MEZA II~5000000~~~
+28781|261123|0|7|QUATRO GERAÇÕES FI NAS CADEIAS PRODUTIVAS DO AGRONEGÓCIO - ~R|21|0|00|0|2000000|1|2ª Emissão de cotas FIAGRO Subclasse A~2000000~~~
+28780|261123|0|3|HZTS PETRA ~F - ~R|21|0|00|0|10000000|1|5ª Emissão de cotas Subordinadas Júnior~10000000~~~
+28778|261123|0|3|YIELD HUNTER - ~F ~R|50|1|00|0|1000000|1|COTAS DE FUNDO FECHADO~1000000~~~
+28775|261123|0|2|LEVERAGE COMPANHIA ~S|18|0|00|0|23900000|1|CRI da Série Única~23900000~CDI~CDI + 6,00%~25/10/2030
+28620|261119|2|4|SOLVI ESSENCIS AMBIENTAL S.A.|25|0|00|1|415000000|1|Série Única~415000000~CDI~CDI + 2,35%~16/11/2033
+28772|261119|2|0|TRAVESSIA ~S DE CRÉDITOS FINANCEIROS S.A.|0|0|00|0|950000000|3|Debêntures Securitizadas Sênior~105000000~CDI~CDI + 3,50%~18/11/2031^Debêntures Securitizadas Mezanino~430000000~CDI~CDI + 0,70%~18/11/2031^Debêntures Securitizadas Junior~415000000~~Sem remuneração~18/11/2031
+28768|261119|0|1|AZ QUEST INFRA-YIELD XI ~V EM PARTICIPAÇÕES EM INFRAESTRUTURA|24|1|00|0|390750000|2|COTA DE FIP - SUBCLASSE A~375000000~~~^COTA DE FIP - SUBCLASSE B~15750000~~~
+28771|261119|0|9|IFC II FICFI FINANCEIRO MULTIMERCADO CREDITO PRIVADO ~R|55|0|00|0|6500000|1|8ªEmissão de cotas de FIF~6500000~~~
+28770|261119|0|1|AZ QUEST - PRÉ - INFRA-YIELD XII ~V EM PARTICIPAÇÕES EM INFRAESTRUTURA|24|1|00|0|651250000|2|COTA DE FIP - SUBCLASSE A~625000000~~~^COTA DE FIP - SUBCLASSE B~26250000~~~
+28769|261119|0|3|SIFRA LP ~F|3|0|00|0|680000000|2|1 emissão cotas seniores 4° serie~500000000~~~^4 emissão de cotas subordinadas~180000000~~~
+28767|261119|0|3|PATAGONIA ~F NÃO PADRONIZADOS|3|0|00|0|5000000|1|SENIOR 2~5000000~~~
+28764|261119|0|6|MANATÍ MCMV ~I ~R|24|1|00|0|437500000|1|COTA DE FII~437500000~~~
+28766|261119|0|3|CHIMERA ALTERNATIVE ASSETS XIV FIDC DE ~R|10|0|00|0|10000000|1|1ª emissão da subclasse Mezanino~10000000~~~
+28765|261119|0|9|IFC FICFI FINANCEIRO MULTIMERCADO CREDITO PRIVADO ~R|55|0|00|0|3000000|1|6ªEmissão de cotas de FIF~3000000~~~
+28754|261119|0|3|ITAIM CONSIGNADO PRIVADO I ~F ~R|3|0|00|0|15000000|1|1° Emissão De Cotas subordinadas~15000000~~~
+28763|261119|0|10|ECO. SEC. DTOS. CREDIT. AGRONEGÓCIOS S/A|29|0|00|0|15000000|1|CERTIFICADO DE RECEBÍVEIS DO AGRONEGÓCIO~15000000~CDI~CDI + 5,00%~21/06/2032
+28760|261119|2|2|CIA PROVINCIA DE SECURITIZAÇÃO|27|0|00|0|6741000|1|1ª~6741000~CDI~CDI + 4,25%~30/12/2031
+28762|261119|0|3|CHIMERA ALTERNATIVE ASSETS XIV FIDC DE ~R|10|0|00|0|35000000|1|1ª Emissão da subclasse Sênior~35000000~~~
+28729|261119|0|2|CANAL COMPANHIA DE SECURITIZAÇÃO|49|0|00|0|13000000|2|CRI - Classe Sênior~11000000~IPCA~IPCA + 12,00%~22/11/2029^CRI - Classe Subordinada~2000000~IPCA~IPCA + 25,00%~22/11/2029
+28758|261119|0|3|GV HOME EQUITY ~F|3|0|00|0|20000000|1|MEZANINO 4~20000000~~~
+28753|261119|0|3|AXIOS NPL URBANO ~V EM DIREITOS CREDITÓRIOS ~R|10|0|00|0|25000000|1|1ª emissão da Subclasse Subordinada Jr.~25000000~~~
+28752|261119|0|3|AXIOS NPL URBANO ~V EM DIREITOS CREDITÓRIOS ~R|10|0|00|0|75000000|1|1ª Emissão da Subclasse Sênior~75000000~~~
+28732|261119|0|2|HABITASEC ~S SA|11|0|00|0|23150000|1|64ªE_2ªS~23150000~Pré~Pré 11% a.a.~25/11/2030
+28741|261119|2|3|TUPÃ ~F - ~R|0|0|10|0|1100000000|1|Cota Sênior~1100000000~~~
+28740|261119|2|2|OPEA ~S S.A.|26|0|00|0|28872000|1|2ª série~28872000~CDI~CDI + 4,5%~25/04/2028
+28751|261119|0|6|ORIGEM CAPITAL ~I - ~R|15|0|00|0|2000000|1|SUBCLASSE SUBORDINADA~2000000~~~
+28632|261119|2|0|OPEA ~S S.A.|30|0|00|0|150000000|1|Debêntures Simples, Série Única~150000000~CDI~CDI + 5,50%~14/11/2029
+28739|261119|0|1|24 CAPITAL ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA - ~R|51|0|00|0|45500000|1|Cotas FIP~45957500~~~
+28738|261119|0|1|SOLUM CONSTRUCT ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA DE ~R|1|0|00|0|31950000|2|COTAS SUBCLASSE A~31950000~~~^COTAS SUBCLASSE D~31950000~~~
+28748|261119|0|3|CAPITÂNIA MULTIESTRATÉGIA ~V EM DIREITOS CREDITÓRIOS - ~R|21|0|00|0|93500000|1|2ªEmissão de cotas de FIDC~93500000~~~
+28733|261118|0|3|RIZA CRÉDITO ESTRUTURADO I ~F ~R|25|1|00|0|250000000|1|Cota Única~250000000~~~
+28744|261118|0|2|RIZA ~S S.A.|44|0|00|0|14145000|1|CRI 6ª Série~14145000~IPCA~IPCA + 12,95%~20/12/2027
+28694|261118|2|5|SKM KIOTO EMPREENDIMENTOS E PARTICIPAÇÕES S.A.|6|0|00|1|25776000|1|Série Única~25776000~CDI~CDI + 1,30%~19/05/2028
+28691|261118|2|5|SKM TOKIO EMPREENDIMENTOS E PARTICIPAÇÕES S.A.|6|0|00|1|46244000|1|Série Única~46244000~CDI~CDI + 1,30%~19/05/2028
+28715|261118|0|2|OPEA ~S S.A.|26|0|00|0|5000000|1|4ª Série da 541ª Emissão~5000000~CDI~CDI + 4,9850%~20/02/2029
+28742|261118|0|3|MENESTYS EDIFICA REALTY ~VS EM DIREITOS CREDITÓRIOS|56|0|00|0|10000000|1|Subclasse Única-3ª Emissão~10000000~~~
+28735|261118|0|6|ORIGEM CAPITAL ~I - ~R|15|0|00|0|17000000|2|COTAS DE FUNDO DE INVESTIMENTO IMOBILIÁR~2000000~~~^COTAS DE FUNDO DE INVESTIMENTO IMOBILIÁR~15000000~~~
+28737|261118|0|3|GUARAPARI ~F RESPONSABILIDADE ILIMITADA|20|0|00|0|20000000|1|2ª Emissão e 1ª Série~20000000~~~
+28730|261118|0|3|MULTIPLIKE PLUS ~F - ~R|3|0|00|0|40000000|1|MEZANINO 21~40000000~~~
+28719|261118|0|3|EXPLORER ~F - ~R|3|0|00|0|6000000|1|3ª emissão SENIOR~6000000~~~
+28667|261118|0|3|TD I ~F DE ~R|46|0|00|0|35000000|2|Cotas Seniores B~30000000~~~^Cotas Mezanino B~5000000~~~
+28728|261117|0|6|KINEA BROOKFIELD PLATAFORMA RESIDENCIAL ~I ~R|0|0|00|0|1659516000|2|Serie Senior~1167516000~~~^Serie Subordinada~492000000~~~
+28723|261117|1|4|AXIA ENERGIA S.A.|16|2|10|0|1000000000|2|Debêntures - 1ª Série~1000000000~Pré~Pré 0,10% a.a.~15/12/2033^Debêntures - 2ª Série~1000000000~Pré~Pré 0,20% a.a.~15/12/2036
+28663|261117|2|4|BEMOL S.A.|0|0|00|1|115000000|1|Série Única~115000000~CDI~CDI + 1,45%~13/11/2031
+28714|261117|2|4|AZUL LINHAS AEREAS BRASILEIRAS S.A.|7|0|00|0|158252000|1|Debêntures simples, não conversíveis em ~158252000~CDI~CDI + 1,50%~25/09/2029
+28679|261117|2|7|FIAGRO OPEA BIOFINANCE II - DIREITOS CREDITÓRIOS ~R|57|0|00|1|96000000|1|Cotas Seniores da 1ª Série~96000000~CDI~CDI + 2,20%~
+28669|261117|2|5|PORTO SEGURO ADMINISTRADORA DE CONSORCIOS LTDA|48|0|00|1|200000000|1|Notas Comerciais - Série Única~200000000~CDI~CDI + 0,45%~10/11/2028
+28724|261117|0|3|FLEETER AUTO ~F MERCANTIS - ~R|21|0|00|0|7500000|2|1ª  EMISSÃO DA 2ª  SÉRIE DA SUBCLASSE SE~6000000~~~^1ª  EMISSÃO DA 2ª  SÉRIE DA SUBCLASSE ME~1500000~~~
+28693|261117|0|3|CONSIGNADOS IX ~F - ~R|13|0|00|0|230000000|6|Cotas Seniores Série A – 7ª Emissão~230000000~~~^Cotas Sênior Série B - 5ª Emissão~230000000~~~^Cotas Mez. Preferencial Série 1 - 7ª Emi~230000000~~~^Cotas Mez. High Yield Série 1 - 7ª Emiss~230000000~~~^Cotas Subordinadas Júnior A - 7ª Emissão~230000000~~~
+28722|261117|0|6|SEVEN ~I|58|0|00|0|3000000|1|CLASSE ÚNICA~3000000~~~
+28721|261117|0|3|CONSIGNADOS XIII FUNDO DE INVESTIMENTO EM DIREITOS CREDITÓRIOS - ~R|13|0|00|0|90000000|5|1ª Emissão Sênior Série A~90000000~~~^1ª Emissão Mezanino Preferencial Série 1~90000000~~~^1ª Emissão Mezanino High Yield Série 1~90000000~~~^1ª Emissão Júnior A~90000000~~~^1ª Emissão Júnior B~90000000~~~
+28720|261117|0|7|AGROCRED ~V NAS CADEIAS PRODUTIVAS DO AGRONEGÓCIO - ~R|3|0|00|0|10000000|1|MEZANINO 6~10000000~~~
+28602|261117|2|10|ECO. SEC. DTOS. CREDIT. AGRONEGÓCIOS S/A|59|0|00|1|80000000|1|Certificado de Recebiveís do Agronegocio~80000000~CDI~CDI + 3,10%~06/11/2030
+28705|261117|1|3|PARANA BANCO CONSIGNADO INSS V ~F RESP LIMITADA|16|0|00|0|346500000|3|Cotas Seniores de FIDC~297500000~~~^Cotas Mezanino A de FIDC~35000000~~~^Cotas Mezanino B de FIDC~14000000~~~
+28718|261117|0|1|GALAPAGOS FALCON ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA DE ~R|35|0|00|0|20000000|1|6ª Emissão de Cotas de FIP - Subclasse A~20000000~~~
+28717|261117|0|3|7 CAPITAL FUNDO DE INVESTIMENTO EM DIREITOS CREDITÓRIOS ~R|50|0|00|0|1000000|1|COTAS DE FUNDO FECHADO~1000000~~~
+28716|261117|0|13|FUNCINE PARIS ENTRETENIMENTO FUNDO DE FINANCIAMENTO DA INDÚSTRIA CINEMATOGRÁFICA NACIONAL FUNCINE|50|0|00|0|20000000|1|COTAS DE FUNDO FECHADO~20000000~~~
+28707|261117|0|6|AF INVEST REAL ESTATE MULTIESTRATÉGIA ~I - ~R|60|0|00|0|30000000|1|COTAS DE CLASSE ÚNICA DE FII~30000000~~~
+28712|261116|1|10|CERES ~S S.A.|31|1|00|0|970000000|2|1a série sênior~970000000~CDI~98% CDI~04/12/2029^2a série sênor~970000000~CDI~100% CDI~04/12/2030
+28394|261116|2|2|CIA PROVINCIA DE SECURITIZAÇÃO|27|0|00|1|80000000|1|CRI Seniores~80000000~Pré~Pré 11,02% a.a.~25/10/2041
+28590|261116|0|7|AGRO SLB-IMR ~V NAS CADEIAS PRODUTIVAS DO AGRONEGÓCIO - FIAGRO - RESP LIMITADA|0|0|00|1|100000000|2|1a emissão de cotas da subclasse sênior ~85000000~~~^1a emissão de cotas da subclasse junior~15000000~~~
+28662|261116|2|4|AXIA ENERGIA S.A.|53|0|00|1|500000000|1|Debênture Simples~500000000~CDI~CDI + 0,65%~15/11/2030
+28709|261116|0|6|MELLO ALVES ~I - ~R|61|1|00|0|10000154|2|Cotas Subclasse A~9000000~~~^Cotas Subclasse B~1000154~~~
+28435|261116|2|4|AEROPORTO INTERNACIONAL DO RIO S A|6|0|10|1|1800000000|2|1ª Série~1494000000~IPCA~IPCA + 7,3471%~15/12/2030^2ª Série~306000000~IPCA~IPCA + 7,3471%~15/01/2031
+28704|261116|0|3|ESTÍMULO BRASIL ~F IS DE ~R|3|0|00|0|26000000|3|SENIOR 9~12000000~~~^MEZANINO~4000000~~~^SENIOR 10~10000000~~~
+28690|261116|0|3|QUALI INSS RECEIVABLES I ~F ~R|3|0|00|0|243750000|2|1° EMISSÃO DA PRIMEIRA SERIE DE SUBCLASS~216250000~~~^1° EMISSÃO DA SUBCLASSE MEZANINO A~27500000~~~
+28600|261116|0|3|SÉRUM ~F RECEBÍVEIS COMERCIAIS ~R|0|0|00|1|34000000|2|Senior~30000000~~~^Mezanino~4000000~~~
+28703|261116|0|3|LEPTA SPECIAL ~F|14|0|00|0|40000000|1|5ª Série de Cotas Seniores~40000000~~~
+28701|261116|0|6|POXIM ~I ~R|14|0|00|0|23985000|1|8ª EMISSÃO DE COTAS DA CLASSE ÚNICA~23985000~~~
+28700|261116|0|1|ARCH CAPITAL DATA CENTERS ~V EM PARTICIPAÇÕES EM INFRAESTRUTURA RESP LIMT|13|0|00|0|300000000|11|Emissão de cotas da Subclasse A1~300000000~~~^Emissão de cotas da Subclasse B1~300000000~~~^Emissão de cotas da Subclasse B2~300000000~~~^Emissão de cotas da Subclasse C1~300000000~~~^Emissão de cotas da Subclasse C2~300000000~~~
+28639|261116|2|4|OME SPE S/A|6|0|00|1|300000000|2|1ª série de debentures~150000000~CDI~CDI + 2,01%~09/11/2028^2ª série de debentures~150000000~CDI~CDI + 2,01%~09/11/2028
+28692|261113|1|4|BRK AMBIENTAL PARTICIPAÇÕES S.A.|48|0|00|0|1150000000|1|Debêntures Série Única~1150000000~CDI~CDI + 2,90%~05/12/2029
+28664|261113|2|3|GALLERIA HOME EQUITY FIDC|0|0|00|1|87000000|1|Cotas Sêniores~87000000~~~
+28680|261113|0|3|MERCANTIL DE CRÉDITO ~F MULTI OPEN I|9|0|00|0|3500000|1|2ª emissão da 1ª série de Cotas Seniores~3500000~~~
+28695|261113|0|3|CHIMERA ALTERNATIVE ASSETS XII SR ~V EM COTAS DE FIDC RESP LIMITADA|10|0|00|0|50000000|1|3ª Emissão da subclasse única~50000000~~~
+28634|261113|2|6|CAATIVA CACAU ~I - ~R|62|0|00|0|974999|1|Cotas de FII~974999~~~
+28689|261113|0|6|MANDACARU 333 ~I RESPONSABILIDADE LIMITADA|10|0|00|0|100000000|1|1ª EMISSÃO DE COTAS DE FII~100000000~~~
+28687|261113|0|10|ECO. SEC. DTOS. CREDIT. AGRONEGÓCIOS S/A|29|0|00|0|40000000|1|CERTIFICADO DE RECEBÍVEIS DO AGRONEGÓCIO~40000000~CDI~CDI + 4,5000%~20/12/2027
+28645|261113|0|1|~V EM PARTICIPAÇÕES CIDADANIA FINANCEIRA MULTIESTRATÉGIA RESPONSABILIDADE LIMITAD|1|0|00|0|2000000|1|Cotas de FIP~2000000~~~
+28584|261113|2|5|LUDFOR ENERGIA PARTICIPACOES LTDA|8|0|00|1|60000000|1|Notas Comerciais~60000000~CDI~CDI + 1,75%~16/11/2033
+28685|261112|0|3|PORTUS ~VS EM DIREITOS CREDITÓRIOS - ~R|4|1|00|0|20000000|1|1ª EMISSÃO SÊNIOR 1ª SÉRIE~20000000~~~
+28635|261112|2|2|BARI ~S S.A.|63|0|00|0|129843000|1|Série única da 104° Emissão da Bari Secu~129843000~CDI~CDI + 1,50%~17/01/2042
+28676|261112|0|7|~V NAS CADEIAS PRODUTIVAS AGROINDUSTRIAIS OPEA AGRO INSUMOS RESPONSABILIDADE LIMI|0|0|00|0|1360000000|1|Cotas Sênior~1360000000~~~
+28625|261112|2|3|FLUENS CAPITAL ~F ~R|0|0|00|1|30000000|1|Senior~30000000~~~
+28677|261112|0|3|ANTECIPA SAÚDE FIDC DE CRÉDITO CORPORATIVO ~R|64|0|00|0|100315000|2|Cotas de FIDC - Subclasse Sênior~90283500~~~^Cotas de FIDC - Subclasse Subordinada~10031500~~~
+28682|261112|0|7|RUIZ FIAGRO - ~R|33|0|00|0|115000000|2|COTAS DE FIAGRO - SUBCLASSE SENIOR A~73100000~~~^COTAS DE FIAGRO - SUBCLASSE B~41900000~~~
+28681|261112|0|2|LEVERAGE COMPANHIA ~S|18|0|00|0|54472000|2|CRI da 1ª Série~32683000~IPCA~IPCA + 10,90%~23/11/2033^CRI da 2ª Série~21789000~IPCA~IPCA +~23/11/2033
+28684|261111|2|0|VERT COMPANHIA ~S|25|0|00|0|242284885|1|Debênture Securitização - Série Única~242284885~CDI~CDI + 4,00%~03/08/2033
+28675|261111|1|4|UNIDAS LOCADORA S.A.|16|0|00|0|550000000|1|Debêntures~550000000~CDI~CDI + 2,35%~25/05/2032
+28672|261111|0|3|CASHGO ~F - ~R|13|0|00|0|20000000|1|2ª EMISSÃO DA 3ª SÉRIE SÊNIOR DAS COTAS ~20000000~~~
+28666|261111|0|3|GUIBOR SL I ~F - RESP. LIMITADA|15|0|00|0|20000000|1|COTA DE FIDC - SUBCLASSE MEZANINO 1ª Emi~20000000~~~
+28660|261111|0|3|~F CONSIGNADO EXT SETHI - ~R|13|0|00|0|50000000|1|Cotas Seniores da 1ª Série da 3ª Emissão~50000000~~~
+28438|261111|0|6|LAGO DA PEDRA - ~I ~R|15|0|00|0|79041392|1|Fundo de Investimento Imobiliário - FII~79041392~~~
+28633|261111|0|2|CIA PROVINCIA DE SECURITIZAÇÃO|27|0|00|0|14700000|2|2ª~7350000~IPCA~IPCA +~21/11/2029^3ª~7350000~CDI~CDI + 4,50%~19/12/2028
+28627|261110|1|0|VERT COMPANHIA ~S|25|1|00|0|765000000|5|1ª Série - Sêniores A~765000000~Pré~Pré 2,00% a.a.~20/02/2030^2ª Série - Sêniores B~765000000~CDI~CDI + 2,00%~20/02/2030^3ª Série - Mezanino A~765000000~CDI~CDI + 3,00%~20/02/2030^4ª Série - Mezanino B~765000000~CDI~CDI + 3,50%~20/02/2030^5ª Série - Subordinadas~765000000~CDI~CDI + 4,00%~20/02/2030
+28661|261110|2|14|RIZA ~S S.A.|53|0|00|0|44000000|1|Certificado de Recebíveis~44000000~CDI~CDI + 0,94%~27/10/2031
+28647|261110|0|2|OPEA ~S S.A.|26|0|00|0|15000000|1|Classe única - 3ª Série da 549ª Emissão~15000000~CDI~CDI + 4,75%~24/07/2029
+28588|261110|0|3|FUNDO DE INVESTIMENTO EM DIREITOS CREDITÓRIOS NXSO MULTICARTEIRA ~R|13|0|00|0|75000000|3|1ª Emissão da 1ª Série de Cotas Seniores~60000000~~~^Cotas Mezanino A da 1ª Série da 1ª Emiss~10000000~~~^Mezanino B da 1ª Série da 1ª Emissão~5000000~~~
+28557|261110|2|8|PAMPLONA ALIMENTOS S/A|57|0|00|1|1000000|1|CPR-F~1000000~CDI~CDI + 1,40%~29/10/2029
+28630|261110|0|3|CONECTEPAG ELETROBIDU ~F RESP LIMITADA|13|0|00|0|50000000|1|1ª EMISSÃO DA 1ª SÉRIE DAS COTAS SENIORE~50000000~~~
+28658|261110|0|6|AZ QUEST PANORAMA DATA CENTERS II ~I DE ~R|24|1|00|0|100000000|1|COTA DE FII~100000000~~~
+28657|261110|0|3|VIXTRA ~F ~R|3|0|00|0|80000000|1|SENIOR 4~80000000~~~
+28631|261110|0|3|SARFATY INSURED CREDIT ~F RESPONSABILIDADE LIMITADA|14|0|00|0|10891000|1|4ª EMISSÃO DE COTAS SUBORDINADAS JÚNIOR~10891000~~~
+28646|261110|2|10|ECO. SEC. DTOS. CREDIT. AGRONEGÓCIOS S/A|29|0|00|0|15000000|1|CERTIFICADO DE RECEBÍVEIS DO AGRONEGÓCIO~15000000~CDI~CDI + 5,2000%~30/06/2032
+28655|261110|2|9|JGB III ~V FINANCEIRO MULTIMERCADO - CP ~R|55|0|00|0|200000|1|Cotas de FIF classe única da 7ª emissão~200000~~~
+28656|261110|0|1|HMF ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA - ~R|1|0|00|0|80000000|3|Subclasse A~80000000~~~^Subclasse B~80000000~~~^Subclasse C~80000000~~~
+27799|261110|2|7|FIAGRO BTG PACTUAL II ~R|42|0|00|1|10000000000|24|Subclasse A1 - 1a Série~10000000000~CDI~92% CDI~^Subclasse A1 - 2a Série~5000000000~~~^Subclasse A1 - 3a Série~5000000000~~~^Subclasse A1 - 4a Série~5000000000~~~^Subclasse A1 - 5a Série~5000000000~~~
+28653|261110|2|2|BARI ~S S.A.|39|0|00|0|200000000|1|Série única~200000000~CDI~CDI + 3,50%~25/11/2032
+28654|261110|0|6|PRAZO - ~I - FII - ~R|3|0|00|0|5000000|1|4ª EMISSAO UNICA~5000000~~~
+28652|261110|0|1|VOX TECH FOR GOOD GROWTH II ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA-IS|24|0|00|0|30000000|1|Cotas de FIP - subclasse A~30000000~~~
+28670|261110|0|1|ITAÚ INFRAESTRUTURA E DIVIDENDOS ~V EM PARTICIPAÇÕES EM INFRA RESP LIMITADA|0|1|11|0|767175000|1|Cotas de FIP-IE~767175000~~~
+28648|261110|0|6|RJDI GROWTH ~I ~R|25|1|00|0|143500000|4|Subclasse Sênior A1~30000000~~~^Subclasse Sênior A2~56000000~~~^Subclasse Mezanino~57000000~~~^Subclasse Subordinada~500000~~~
+28816|261110|1|3|~F CREDITAS HOME I|2|0|00|1|361000000|3|Cota Sênior~323000000~CDI~CDI + 2,00%~^Cota Mezanino A~28500000~CDI~CDI + 3,50%~^Cota Mezanino B~9500000~CDI~CDI + 5,75%~
+28428|261110|2|4|FRIGOL S.A.|8|0|00|1|175000000|2|Debêntures da 1ª Série~35000000~CDI~CDI + 2,40%~09/05/2028^Debêntures da 2ª Série~140000000~CDI~CDI + 2,70%~09/11/2031
+28615|261110|0|5|INVOLT TELECOM 001 LTDA|46|0|00|0|14530000|1|Nota Comercial Escritural~14530000~CDI~CDI + 4,00%~28/03/2037
+28538|261109|0|7|MKL - USIMATERRAS ~V NAS CADEIAS PRODUTIVAS DO AGRONEGÓCIO - RESP LIMITADA|0|0|00|1|600000000|1|Cota Sênior de FIAGRO~600000000~CDI~CDI + 1,30%~
+28642|261109|0|3|~F BULLLA CARTÕES ~R|43|0|00|0|300000000|1|7A SÉRIE COTAS SENORES~300000000~~~
+28641|261109|0|3|GUARDIAN GIBB ~F ~R|52|0|00|0|100000000|3|1a Emissão da 1a Série de Cotas Seniores~70000000~~~^1a Emissão da 1a Série das Cotas Sub. Me~15000000~~~^1a Emissão de Cotas Subordinadas Júnior~15000000~~~
+28637|261109|0|10|CERES ~S S.A.|65|0|00|0|60000000|2|CRA SENIOR~59900000~CDI~CDI + 4,00%~30/11/2027^CRA SUBORDINADO JR.~100000~~~30/11/2027
+28626|261109|0|3|NOVA ~F SERVIÇOS ~R|13|0|00|0|50000000|1|3ª EMISSÃO DAS COTAS SENIORES DA 2ª SÉRI~50000000~~~
+28563|261109|0|3|MCP FRONTIER ~F DE ~R|10|0|00|0|200000000|1|SUBCLASSE SUBORDINADA~200000000~~~
+28624|261109|0|3|CS ~F|33|0|00|0|10000000|1|COTAS DE FIDC - 19ª SÉRIE SENIOR~10000000~~~
+28612|261109|0|3|TERA PERFORMANCE ~F MULTISSETORIAL LP|3|0|00|0|5000000|1|SENIOR 9~5000000~~~
+28628|261109|0|2|LEVERAGE COMPANHIA ~S|18|0|00|0|31000000|6|CRI da 1ª Série~6000000~CDI~CDI + 6,00%~22/07/2030^CRI da 2ª Série~5000000~CDI~CDI + 6,01%~23/07/2030^CRI da 3ª Série~5000000~CDI~CDI + 6,02%~24/07/2030^CRI da 4ª Série~5000000~CDI~CDI + 6,03%~25/07/2030^CRI da 5ª Série~5000000~CDI~CDI + 6,04%~26/07/2030
+28617|261109|0|6|~I RIZA TERRAX INSTITUCIONAL|54|0|00|0|45013444|1|Cotas de FII~45013444~~~
+28629|261109|0|0|VERT COMPANHIA ~S|32|0|00|0|60000000|3|Sêniores~21000000~CDI~CDI + 3,00%~03/11/2031^Mezanino~30000000~CDI~CDI + 6,00%~03/11/2031^Juniores~9000000~~~03/11/2031
+28623|261106|0|9|ROOT CAPITAL MANILKARA FUNDO INCENTIVADO DE INVESTIMENTO EM INFRAESTRUTURA RENDA FIXA|42|1|00|0|200000000|1|Cotas~200000000~~~
+28577|261106|2|4|ALBIOMA ESPLANADA ENERGIA S.A|0|0|10|1|40000000|1|Debêntures~40000000~IPCA~IPCA + 7,55%~15/12/2034
+28604|261106|1|3|~F CRÉDITO CONSIGNADO PRIVADO PAKETÁ II DE RESP LIMITADA|6|0|00|0|550000000|3|Sênior~437500000~~~^Mezanino A~93750000~~~^Mezanino B~18750000~~~
+28622|261106|0|1|ZÊNITE II ENERGIA SOLAR ~V EM PARTICIPAÇÕES EM INFRAESTRUTURA|35|0|11|0|84965826|2|1ª Emissão Classe A - Sênior~10000000~~~^1ª Emissão Classe A - Sub~74965826~~~
+28619|261106|0|1|ZÊNITE ENERGIA SOLAR ~V EM PARTICIPAÇÕES EM INFRAESTRUTURA|35|0|11|0|63357220|2|1ª Emissão Classe A - Sênior~10000000~~~^1ª Emissão Classe A - Sub~53357220~~~
+28597|261106|0|9|TFO SPECTRA VII ~V FINANCEIRO MULTIMERCADO|24|0|00|0|7470000|1|COTA FIF - SUBCLASSE TURIM~7470000~~~
+28503|261106|2|5|ONE INNOVATION EMPREENDIMENTOS E PARTICIPACOES S.A.|6|0|00|1|50000000|1|Série Única~50000000~CDI~CDI + 1,75%~25/04/2029
+28621|261106|0|2|BSI CAPITAL ~S S.A.|66|0|00|0|25000000|2|1ª SÉRIE~12500000~CDI~CDI + 5,00%~06/10/2030^2ª SÉRIE~12500000~IPCA~IPCA + 13,50%~06/10/2030
+28616|261106|0|3|APROVOU ~F - ~R|67|0|00|0|8000000|1|Cotas Juniores~8000000~~~
+28614|261106|0|9|THE FUND ~V EM AÇÕES RESPONSABILIDADE LIMITADA|50|0|00|0|2500000|1|COTAS DE FUNDO FECHADO~2500000~~~
+28569|261106|0|3|VGR CONSIGNADO ~F - RESP LIMITADA|14|0|00|0|2387766|1|4ª EMISSÃO DE COTAS SUBORDINADAS MEZANIN~2387766~~~
+28568|261106|0|3|VGR CONSIGNADO ~F - RESP LIMITADA|14|0|00|0|1484909|1|4ª EMISSÃO DA 1ª SÉRIE DE COTAS SENIORES~1484909~~~
+28613|261106|0|3|MCC ~F - ~R|14|0|00|0|10000005|1|2ª EMISSÃO DA 3ª SÉRIE DE COTAS SENIORES~10000005~~~
+28611|261106|0|6|TESSELA ~I ~R|10|0|00|0|25000000|1|1ª Emissão da Subclasse Subordinada~25000000~~~
+28610|261106|0|6|TESSELA ~I ~R|10|0|00|0|9000000|1|1ª Emissão da Subclasse Preferencial "E"~9000000~~~
+28609|261106|0|6|TESSELA ~I ~R|10|0|00|0|8000000|1|1ª Emissão da Subclasse Preferencial "D"~8000000~~~
+28608|261106|0|6|TESSELA ~I ~R|10|0|00|0|57000000|1|1ª Emissão da Subclasse Preferencial "C"~57000000~~~
+28607|261106|0|6|TESSELA ~I ~R|10|0|00|0|40000000|1|1ª Emissão da Subclasse Preferencial "B"~40000000~~~
+28606|261106|0|9|051 HCS VELA II ~V FINANCEIRO MULTIMERCADO ~R|10|0|00|0|200000000|1|1ª EMISSÃO~200000000~~~
+28605|261106|0|6|TESSELA ~I ~R|10|0|00|0|26000000|1|1ª Emissão da Subclasse Preferencial "A"~26000000~~~
+28603|261105|1|3|~F VELOT MOTORS SEGMENTO FINANCEIRO - RESP LIMITADA|0|0|00|0|48750000|2|Senior~37500000~~~^Mezanino~11250000~~~
+28599|261105|0|3|EDGE ~F - ~R|4|1|00|0|2500000|1|1ª EMISSÃO SUBORDINADA JR~2500000~~~
+28573|261105|0|2|VERT COMPANHIA ~S|52|0|00|0|64019216|2|CRI Seniores B (3ª Série)~44813448~~Atualiz. + 10,00% a.a.~21/11/2041^CRI Subordinados B (4ª Série)~19205768~~~20/06/2046
+28576|261105|0|2|OPEA ~S S.A.|35|0|00|0|343094000|1|2ª Série da 483ª Emissão de CRI da Opea~343094000~~Atualiz. + 7% a.a.~05/10/2029
+28601|261105|2|4|AZUL LINHAS AEREAS BRASILEIRAS S.A.|7|0|00|0|136934000|1|Debêntures simples, não conversíveis em ~136934000~CDI~CDI + 1,50%~25/09/2029
+28586|261105|2|2|BARI ~S S.A.|52|0|00|0|65200000|1|Série Única da 100ª Emissão da Bari Secu~65200000~CDI~CDI + 4,00%~26/10/2029
+28596|261105|0|6|SPGM III ~I ~R|68|0|00|0|2700000|1|Cotas de FII - Classe Única - Subclasse ~2700000~~~
+28561|261105|0|6|FULWOOD DESENVOLVIMENTO LOGÍSTICO I FEEDER~I RESP LIMITADA|25|2|00|1|98000000|1|Cota Sênior~98000000~~~
+28558|261105|2|5|VILASA CONSTRUTORA S/A.|6|0|00|1|100000000|1|Notas Comerciais Série Única~100000000~CDI~CDI + 2,11%~28/10/2031
+28594|261105|0|3|BLIPAY ~F FINANCEIRO - ~R|69|0|00|0|150000000|2|1ª emissão da 5ª série de cotas sênior~131250000~~~^1ª emissão da 2ª série de cotas mezanino~18750000~~~
+28593|261104|2|10|ECO. SEC. DTOS. CREDIT. AGRONEGÓCIOS S/A|17|0|00|0|6600000|1|CRA~6600000~CDI~CDI + 4,00%~06/11/2030
+28598|261104|0|9|BOCAINA INFRA BT FUNDO INCENTIVADO DE INVESTIMENTO EM INFRAESTRUTURA RENDA FIXA|42|1|00|0|375000000|1|Cotas~375000000~~~
+28554|261104|0|3|CARMELO CAPITAL ~V EM DIREITOS CREDITÓRIOS DE ~R|13|0|00|0|100000000|1|Cotas da Subclasse Única da 1ª Emissão~100000000~~~
+28589|261104|0|13|FUNDO DE FINANCIAMENTO DA INDUSTRIA CINEMATOGRAFICA NACIONAL - FUNCINE - TIM|50|0|00|0|5000000|1|COTAS DE FUNDO FECHADO~5000000~~~
+28585|261104|0|3|EP ACESS SOSU OPPORTUNITIES III FIDC ~R|21|0|00|0|20000000|1|3ªEmissão de Cotas de FIDC~20000000~~~
+27413|261104|0|3|CLT NOW IV ~F CONSIGNADOS DE ~R|0|0|00|1|250000000|3|1ª emissão de cotas da subclasse sênior~175000000~CDI~CDI + 3,50%~^1ª emissão de cotas da subclasse mezanin~50000000~CDI~CDI + 7%~^1ª emissão de cotas da subclasse subordi~25000000~~~
+28583|261104|0|9|G5 ENERGIA II ~V FINANCEIRO MULTIMERCADO CRÉDITO PRIVADO RESP LIMITADA|10|0|00|0|20000000|1|1ª Emissão da Subclasse Única~20000000~~~
+28320|261104|2|7|BRAVE ~V NAS CADEIAS PRODUTIVAS DO AGRONEGÓCIO ~R|24|1|00|1|70000000|2|Cota de FIAGRO - 1ª Série Senior~56000000~~~^Cota de FIAGRO - Subordinada~14000000~~~
+28582|261104|0|9|G5 ENERGIA I ~V FINANCEIRO MULTIMERCADO CRÉDITO PRIVADO RESP LIMITADA|10|0|00|0|20000000|1|1ª Emissão da Subclasse Única~20000000~~~
+28581|261104|0|3|G5 ENERGIA ~V EM DIREITOS CREDITÓRIOS ~R|10|0|00|0|40000000|1|1ª Emissão da Subclasse Única~40000000~~~
+28567|261104|0|1|CONFRAPAR GP FEEDER I - ~V EM PARTICIPAÇÕES MULTIESTRATEGIA RESPONSABILIDADE LTD|70|0|00|0|2500532|1|Cotas de FIP~2500532~~~
+28580|261104|0|3|MASTER LEPTA NP ~V EM COTAS DE FUNDOS DE INVESTIMENTO EM DIREITOS CREDITÓRIOS|14|0|00|0|15000014|1|5ª EMISSÃO DE COTAS SUBORDINADAS~15000014~~~
+28578|261103|0|1|XP ISENTO INFRA ~V EM PARTICIPAÇÕES INFRAESTRUTURA|25|1|11|0|1000000000|3|Cotas A da Primeira Série~495000000~~~^Cotas A da Segunda Série~495000000~~~^Cotas B~10000000~~~
+28574|261103|0|6|FULWOOD DESENVOLVIMENTO LOGÍSTICO I ~V IMOBILIÁRIO ~R|25|0|00|0|224000000|3|Subclasse Sênior~98000000~~~^Subclasse Subordinada A~75000000~~~^Subclasse Subordinada B~51000000~~~
+28575|261103|0|1|LETO INFRA CRÉDITO ESTRUTURADO ~V EM PARTICIPAÇÕES INFRAESTRUTURA|25|1|11|0|312500000|1|Série Única~312500000~~~
+28572|261103|0|6|ARX ~I PORTFÓLIO RENDA CDI+ II ~R|25|2|00|0|250000000|1|Série Única~250000000~~~
+28571|261103|2|6|~I LOTUS TOWERS - ~R|24|0|00|0|300000000|1|Cotas de FII~300000000~~~
+28535|261103|0|1|~I MARIAH|23|0|00|0|200000|1|COTAS DE FII - 2ª EMISSÃO~200000~~~
+28523|261103|2|5|EV COMERCIO DE VEICULOS LTDA|48|0|00|1|80000000|1|Notas Comerciais Série Única~80000000~CDI~CDI + 1,60%~26/10/2031
+27847|261103|0|3|CORUJA SATURNO ~F - ~R|0|0|00|1|225000000|2|Cotas Sêniores~200000000~CDI~CDI + 3,00%~^Cotas Mezanino~25000000~CDI~CDI + 4,50%~
+28570|261103|0|6|RIO REAL ESTATE ~I DE ~R|50|2|00|0|10000000|1|COTAS DE FUNDO FECHADO~10000000~~~
+28480|261103|2|4|INPASA AGROINDUSTRIAL S.A.|0|0|10|1|300000000|1|Série Única~300000000~IPCA~IPCA + 7,57%~15/10/2032
+28524|261103|2|6|MAUÁ CAPITAL PRIME PROPERTIES ~I ~R|25|2|00|1|1500000000|1|Cota Única~1500000000~~~
+28397|261103|0|3|MELL.RO & MANCHESTER ~F|9|1|00|0|100000|1|2ª emissão de Cotas Subordinadas Júnior~100000~~~
+28566|261103|0|1|MAYA CAPITAL 3 ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA - ~R|51|0|00|0|55000000|3|COTAS FIP~25000000~~~^COTA FIP~15000000~~~^COTA FIP~15000000~~~
+28565|261103|0|9|CANUMA CAPITAL ARTON US REAL ESTATE PRIVATE CREDIT ~V FINANCEIRO MULTIMERCADO|24|1|00|0|62500000|1|COTA DE FIF~62500000~~~
+28541|261103|0|3|~F NEXT CONSIG|23|0|00|0|10000000|1|COTAS DE FIDC - 3ª EMISSÃO SUBORDINADA J~10000000~~~
+28534|261103|0|3|FERATHI ~F ~R|23|0|00|0|5000000|1|COTAS DE FIDC - 1  EMISSÃO SUB JR~5000000~~~
+28542|261103|0|1|MAPA GROUP ~V EM PARTICIPAÇÕES E MULTIESTRATÉGIA|71|0|00|0|20000000|1|COTAS DE FIP - 1ª EMISSÃO~20000000~~~
+28564|261103|0|3|RIZA LIVE II ~V EM DIREITOS CREDITÓRIOS - ~R|13|0|00|0|60300000|2|Cotas Seniores da 1ª Série da 1ª Emissão~54270000~~~^Cotas Subordinadas da 1ª Emissão~6030000~~~
+28494|261103|0|3|SHR ~V EM DIREITOS CREDITÓRIOS ~R|13|0|00|0|64000000|2|Cotas Seniores da 2ª Série da 1ª Emissão~56000000~~~^Cotas Mezanino da 2ª Série da 1ª Emissão~8000000~~~
+28536|261103|2|1|OUTSIDE ~V EM PARTICIPAÇÕES MULTIESTRATÉGIA|72|0|00|0|25877000|1|25.877~25877000~~~
+28537|261103|2|9|AGROBIS INVEST ~V FINANCEIRO MULTIMERCADO CRÉDITO PRIVADO RESP LIMITADA|72|0|00|0|10000000|1|10.000.000,00~10000000~~~
+28560|261103|2|6|GUIMMAR ~I DE ~R|37|0|00|0|10000000|1|Cotas de FII~10000000~~~</script>
+<script type="text/plain" id="agg">tp=Outros títulos de securitização|Cotas de FIP|Certificados de Recebíveis Imobiliários|Cotas de FIDC|Debêntures|Notas Comerciais|Cotas de FII|Cotas de FIAGRO|Cédula de Produto Rural Financeira|Cotas de FIF|Certificados de Recebíveis do Agronegócio|Cotas de Fundos de Infra|Certificado de Direitos Creditórios do Agronegócio|Cotas de Funcine|Certificados de Recebíveis|Notas Promissórias|Ações
+---
+2601|0|3|539999950|1|20000000|0
+2601|1|18|1943969999|18|1943969999|1950000
+2601|10|5|440000000|5|440000000|100000000
+2601|11|5|1270071400|5|1270071400|225000000
+2601|14|1|112000000|1|112000000|112000000
+2601|16|2|7924176467|2|7924176467|0
+2601|2|26|1602633000|26|1602633000|69984000
+2601|3|98|7213402186|80|6694863437|526560274
+2601|4|48|27954907374|48|27954907374|11374080000
+2601|5|22|3895000000|22|3895000000|3135000000
+2601|6|28|7899341806|27|7889341806|47991260
+2601|7|6|1480312500|5|1400312500|0
+2601|8|1|50000000|1|50000000|50000000
+2601|9|5|572300000|4|560300000|0
+2602|0|12|3663611000|12|3663611000|2355515000
+2602|1|14|3038918859|14|3038918859|0
+2602|10|10|1410000000|10|1410000000|479200000
+2602|11|4|1162501670|3|962501670|0
+2602|16|1|4987045577|1|4987045577|0
+2602|2|29|1902674251|29|1902674251|366400000
+2602|3|126|6888034921|111|6637964891|413770000
+2602|4|29|20959068000|29|20959068000|11213219496
+2602|5|10|743110000|10|743110000|643110000
+2602|6|37|10334581874|37|10334581874|358656526
+2602|7|7|1768009224|7|1768009224|150000000
+2602|9|16|6460400433|16|6460400433|0
+2603|0|10|4591493435|10|4591493435|1718706760
+2603|1|24|7174254819|21|6047307819|0
+2603|10|9|1221950000|9|1221950000|487139650
+2603|11|2|55000000|2|55000000|0
+2603|13|2|22000000|2|22000000|0
+2603|14|1|282500000|1|282500000|0
+2603|16|2|704426069|2|704426069|0
+2603|2|56|4800390598|53|4709405598|777651151
+2603|3|153|18304965027|119|16956246314|2587287500
+2603|4|58|37616245370|58|37616245370|27442010751
+2603|5|20|4005670000|18|4002670000|3425600000
+2603|6|35|5932109385|31|5715109385|0
+2603|7|9|1534298000|9|1534298000|250045800
+2603|8|1|2500000000|1|2500000000|2397500000
+2603|9|18|877260035|16|812259926|0
+2604|0|6|1459880419|6|1459880419|56003000
+2604|1|21|2206919256|19|2124419256|0
+2604|10|5|317359000|5|317359000|0
+2604|11|3|460000000|3|460000000|0
+2604|16|1|203539817|1|203539817|0
+2604|2|39|3393618783|36|3331118783|315400000
+2604|3|126|12991098251|102|12428288251|3058765000
+2604|4|34|19805205000|34|19805205000|17545405513
+2604|5|24|4675653000|23|4654653000|4296493000
+2604|6|37|9847202945|31|9114138945|54935000
+2604|7|10|1073500000|8|1033500000|0
+2604|8|1|1750000000|1|1750000000|1400000000
+2604|9|24|3099582799|20|3006582799|0
+2605|0|9|7956261000|8|7855961000|1128850000
+2605|1|26|8188120992|25|8048120992|260100000
+2605|10|11|1903500000|11|1903500000|378200000
+2605|11|1|220000000|1|220000000|0
+2605|14|2|375000000|2|375000000|190000000
+2605|16|1|3199999992|1|3199999992|0
+2605|2|41|3217983268|40|3192983268|43365695
+2605|3|143|9150222604|117|8528221956|725200700
+2605|4|29|13690500000|28|13640500000|9856300000
+2605|5|17|3099699000|15|3058999000|2934834000
+2605|6|40|11843745008|39|11823745008|1283729501
+2605|7|13|2267965175|11|2143465175|0
+2605|8|3|270607000|3|270607000|96995574
+2605|9|22|3418697522|21|3414697522|0
+2606|0|6|6178829112|4|6077266112|5974192000
+2606|1|17|2906131197|12|2430981197|0
+2606|10|9|1480995000|7|1297995000|323439255
+2606|11|4|2077105000|2|1514605000|0
+2606|16|2|8428184894|2|8428184894|0
+2606|2|51|4434759740|33|3645401000|967819800
+2606|3|142|12714156461|79|9680881932|937747497
+2606|4|32|22171053441|32|22171053441|18129974900
+2606|5|24|10373499460|23|10320499460|7030877998
+2606|6|41|13198283828|35|12091491458|517845087
+2606|7|9|503500857|6|336000857|187000000
+2606|8|2|4838360000|2|4838360000|4838360000
+2606|9|12|941980000|9|691980000|0
+2607|0|5|11427039121|4|11117039121|117039121
+2607|1|12|1291701399|2|300004199|0
+2607|10|12|1932700000|9|1732700000|512000000
+2607|14|2|117108000|2|117108000|51054000
+2607|16|2|9559521850|2|9559521850|0
+2607|2|44|3838083629|26|2552423629|695478572
+2607|3|140|11253575094|40|5905606754|1193737500
+2607|4|30|23861678000|30|23861678000|7405471974
+2607|5|19|3017029400|18|2949029400|2405007400
+2607|6|45|18135018816|33|15951799262|3563622000
+2607|7|18|2226975075|9|1431775075|0
+2607|8|1|45000000|1|45000000|22005000
+2607|9|16|874057676|4|369960776|0
+2608|0|8|3793557000|7|3593557000|2443314160
+2608|1|10|775000001|5|350000001|22995000
+2608|10|9|1350000000|5|1170000000|2500000
+2608|11|1|410713629|1|410713629|0
+2608|14|1|150000000|1|150000000|30000000
+2608|2|41|5229733850|21|2506422850|621503280
+2608|3|103|11936108800|30|7084823997|4448322798
+2608|4|28|13304264511|27|13256764511|6204927071
+2608|5|18|1472332305|15|1300625000|1119259875
+2608|6|47|27911547706|26|21008739483|58437500
+2608|7|17|24134472500|4|23320746000|34000000
+2608|9|17|2569211621|4|62850000|0
+2609|0|5|1444183000|2|1159183000|1000000000
+2609|1|21|2687944765|6|525459426|0
+2609|10|5|942000000|3|853000000|498300000
+2609|11|1|375000000|1|375000000|0
+2609|14|1|320000000|0|0|0
+2609|2|51|4998096638|29|3260006638|1296240000
+2609|3|133|24699452910|46|19164822000|4739343000
+2609|4|64|40780309809|60|38007729580|14487335254
+2609|5|35|6227720300|33|6170220300|3807700000
+2609|6|53|18612090164|25|6511844037|34000000
+2609|7|13|9401600000|5|8946600000|0
+2609|8|4|771480000|4|771480000|95825080
+2609|9|16|2070720000|5|245720000|0
+2610|0|4|2893388671|4|2893388671|296494671
+2610|1|20|2115962177|3|58017950|0
+2610|10|10|778000000|4|498000000|200000000
+2610|11|2|800699999|1|500700000|0
+2610|14|3|798000000|3|798000000|240000000
+2610|15|1|200000000|1|200000000|0
+2610|2|41|4543139000|18|3318060000|299388575
+2610|3|167|17546269707|26|6703998000|3496213500
+2610|4|31|11670536500|25|10236306500|5868533000
+2610|5|18|4365211000|18|4365211000|3065411000
+2610|6|31|8173789775|10|3378617966|130000000
+2610|7|16|3391499999|6|2390499056|113519056
+2610|8|3|1250000000|3|1250000000|872750000
+2610|9|13|1192710000|3|324200000|0
+2611|0|10|6417284885|5|2092284885|1010000000
+2611|1|24|4549725578|0|0|0
+2611|10|7|1186600000|3|101600000|0
+2611|13|2|25000000|0|0|0
+2611|14|1|44000000|1|44000000|44000000
+2611|2|36|2952726216|13|1800267000|210699500
+2611|3|103|8939333797|5|1287000000|187000000
+2611|4|23|10215353161|17|6344694906|3028535000
+2611|5|17|3987550000|15|3938020000|738020000
+2611|6|37|5934040989|6|2249974999|0
+2611|7|14|12797500000|4|10416000000|346000000
+2611|8|1|1000000|1|1000000|1000000
+2611|9|16|6407170000|1|200000|0
+2612|0|6|7779300000|1|850000000|719950000
+2612|1|6|422000000|0|0|0
+2612|10|1|100000000|0|0|0
+2612|11|1|250000000|0|0|0
+2612|12|1|30000000|1|30000000|0
+2612|2|12|1180508275|1|640000000|346240000
+2612|3|42|3510001216|1|80000000|80000000
+2612|4|17|7575418000|2|500000000|500000000
+2612|5|6|378000000|1|120000000|120000000
+2612|6|3|2358218589|0|0|0
+2612|7|2|770000000|1|70000000|70000000
+2612|8|1|100000000|0|0|0
+2612|9|8|663700000|0|0|0</script>
+<script>
+{
+const raw=document.getElementById('raw').textContent.trim().split('\n---\n');
+const dic={};raw[0].split('\n').forEach(l=>{const i=l.indexOf('=');dic[l.slice(0,i)]=l.slice(i+1).split('|')});
+const AB={'~F':'FUNDO DE INVESTIMENTO EM DIREITOS CREDITÓRIOS','~I':'FUNDO DE INVESTIMENTO IMOBILIÁRIO','~R':'RESPONSABILIDADE LIMITADA','~S':'SECURITIZADORA','~V':'FUNDO DE INVESTIMENTO'};
+const exp=s=>s.replace(/~[FIRSV]/g,m=>AB[m]).replace(/\s+/g,' ').trim();
+const dt=s=>s?('20'+s.slice(0,2)+'-'+s.slice(2,4)+'-'+s.slice(4,6)):'';
+const IRT=new Set(['Certificados de Recebíveis Imobiliários','Certificados de Recebíveis do Agronegócio','Certificado de Direitos Creditórios do Agronegócio','Cotas de Fundos de Infra']);
+const spr=t=>{const m=(t||'').match(/([\d]+,?[\d]*)\s*%/);return m?parseFloat(m[1].replace(',','.')):-1};
+const D=raw[1].split('\n').map(l=>{const c=l.split('|');const tipo=dic.tp[+c[3]],em=exp(c[4]);
+ const S=(c[11]||'').split('^').filter(Boolean).map(s=>{const p=s.split('~');return{n:p[0],v:+p[1]||0,ix:p[2]||'',tx:p[3]||'',ve:p[4]||''}});
+ const f=S.find(s=>s.tx)||S[0]||{ix:'',tx:'',ve:''};
+ const ir=c[7][0]==='1'||c[7][1]==='1'||IRT.has(tipo)||/INCENTIVADO/.test(em);
+ return{id:c[0],req:dt(c[1]),st:+c[2],tipo,em,ld:dic.ld[+c[5]]||'',pb:dic.pb[+c[6]],ir,ben:c[7][0]==='1',bb:c[8]==='1',vol:+c[9],ns:+c[10],S,ix:f.ix||'',tx:f.tx||'',ve:f.ve||''}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const brl=v=>'R$ '+v.toLocaleString('pt-BR');
+const mi=v=>v>=1e9?'R$ '+(v/1e9).toLocaleString('pt-BR',{maximumFractionDigits:1})+' bi':'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mi';
+const fd=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'—';
+const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const ago=s=>{const [y,m,d]=s.split('-').map(Number);const n=Math.round((today-new Date(y,m-1,d))/864e5);return n<=0?'hoje':n===1?'1 dia atrás':n+' dias atrás'};
+const tit=s=>s.toLowerCase().replace(/(^|[\s(\/-])([a-zà-ú])/g,(a,b,c)=>b+c.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E|Em)\b/g,w=>w.toLowerCase()).replace(/\b(S\.?a\.?|Ltda\.?|Dtvm|Cctvm|Bba|Btg|Xp|Bs2|Abc|Br|Ubs|Bb|Rb|Qi|Id|Bsi|Bfl)\b/gi,w=>w.toUpperCase());
+const STC=['s1','s0','s2'];
+const sv='https://web.cvm.gov.br/sre-publico-cvm/#/oferta-publica/';
+const opts=(el,label,vals,fmt)=>{el.innerHTML=`<option value="">${label}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(fmt?fmt(v):v)}</option>`).join('')};
+const cnt=k=>{const m={};D.forEach(r=>m[r[k]]=(m[r[k]]||0)+1);return Object.keys(m).sort((a,b)=>m[b]-m[a]||a.localeCompare(b))};
+opts($('fTipo'),'Tipo de ativo: todos',cnt('tipo'));
+opts($('fLd'),'Coordenador: todos',[...new Set(D.map(r=>r.ld))].sort((a,b)=>a.localeCompare(b)),tit);
+opts($('fPb'),'Público-alvo: todos',cnt('pb'));
+opts($('fSt'),'Status: todos',dic.st);
+$('fIx').innerHTML='<option value="">Indexador: todos</option>'+['CDI','IPCA','Pré'].map(v=>`<option>${v}</option>`).join('')+'<option value="-">Não informado</option>';
+const dates=D.map(r=>r.req).sort();const per=fd(dates[0])+' a '+fd(dates[dates.length-1]);
+$('per').textContent=per;
+let view='g',lim=60;
+try{view=localStorage.getItem('radar-view')||'g'}catch(e){}
+const band=v=>v===0?'0':v<=1e7?'1':v<=5e7?'2':v<=2e8?'3':v<=5e8?'4':'5';
+function filt(){const q=$('q').value.trim().toLowerCase(),t=$('fTipo').value,ir=$('fIr').value,ld=$('fLd').value,pb=$('fPb').value,st=$('fSt').value,vb=$('fVol').value,ix=$('fIx').value;
+ let r=D.filter(o=>(!t||o.tipo===t)&&(!ir||(ir==='s')===o.ir)&&(!ld||o.ld===ld)&&(!pb||o.pb===pb)&&(st===''||dic.st[o.st]===st)&&(!vb||band(o.vol)===vb)&&(!ix||(ix==='-'?!o.ix:o.ix===ix))&&(!q||(o.em+' '+o.ld+' '+o.id+' '+o.tipo+' '+o.tx).toLowerCase().includes(q)));
+ const so=$('fSort').value;
+ if(so==='v')r=r.slice().sort((a,b)=>b.vol-a.vol);
+ if(so==='t')r=r.slice().sort((a,b)=>(b.ix===a.ix?0:0)||spr(b.tx)-spr(a.tx));
+ return r}
+function head(r){}
+const txc=o=>o.tx?esc(o.tx)+(o.ns>1?` <small>+${o.ns-1}</small>`:''):'<span class="na">não informado</span>';
+function ser(o){if(!o.S.length)return'';return `<ul class="ser">${o.S.map(s=>`<li><b>${esc(s.n)}</b><span>${esc(mi(s.v))} · ${s.tx?esc(s.tx):'taxa n/i'}${s.ve?' · vence '+esc(s.ve):''}</span></li>`).join('')}</ul>${o.ns>o.S.length?`<p class="na">Mais ${o.ns-o.S.length} séries na CVM.</p>`:''}`}
+function card(o){return `<article class="card"><div class="top"><span>${esc(o.tipo)}</span><span>${esc(ago(o.req))}</span></div><h2 title="${esc(o.em)}">${esc(o.em)}</h2>
+<div class="chips"><span class="chip">${esc(o.pb)}</span>${o.ir?'<span class="chip ir">Isento de IR</span>':''}${o.bb?'<span class="chip">Bookbuilding</span>':''}</div>
+<dl><dt>Volume total</dt><dd>${o.vol?esc(brl(o.vol)):'<span class="na">a definir</span>'}</dd><dt>Taxa (1ª série)</dt><dd title="${esc(o.tx)}">${txc(o)}</dd><dt>Vencimento</dt><dd>${esc(o.ve||'—')}</dd><dt>Coordenador</dt><dd title="${esc(o.ld)}">${esc(tit(o.ld))}</dd></dl>
+<div class="st ${STC[o.st]}">${esc(dic.st[o.st])}</div>
+<details><summary>Detalhes</summary>${ser(o)}<dl><dt>Requerimento</dt><dd><a href="${sv}${esc(o.id)}" target="_blank" rel="noopener">${esc(o.id)} na CVM</a></dd><dt>Data</dt><dd>${fd(o.req)}</dd></dl></details></article>`}
+function list(r){return `<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Emissor</th><th>Público</th><th>IR</th><th>Volume total</th><th>Taxa (1ª série)</th><th>Vencimento</th><th>Coordenador</th><th>Status</th></tr></thead><tbody>${r.map(o=>`<tr><td>${fd(o.req)}</td><td>${esc(o.tipo)}</td><td><a href="${sv}${esc(o.id)}" target="_blank" rel="noopener">${esc(o.em)}</a></td><td>${esc(o.pb)}</td><td>${o.ir?'Isento':''}</td><td class="r">${o.vol?esc(brl(o.vol)):'a definir'}</td><td class="tx">${o.tx?esc(o.tx):'<span class="na">n/i</span>'}</td><td>${esc(o.ve||'')}</td><td>${esc(tit(o.ld))}</td><td class="${STC[o.st]}">${esc(dic.st[o.st])}</td></tr>`).join('')}</tbody></table></div>`}
+function render(){const r=filt();head(r);const s=r.slice(0,lim);
+ $('count').textContent=`${r.length.toLocaleString('pt-BR')} de ${D.length.toLocaleString('pt-BR')} ofertas`;
+ $('out').innerHTML=r.length?(view==='g'?`<div class="grid">${s.map(card).join('')}</div>`:list(s)):'<p class="empty">Nenhuma oferta com esses filtros.</p>';
+ $('more').hidden=r.length<=lim;$('more').textContent=`Mostrar mais (${(r.length-lim).toLocaleString('pt-BR')} restantes)`;
+ $('vG').setAttribute('aria-pressed',view==='g');$('vL').setAttribute('aria-pressed',view==='l')}
+const reset=()=>{lim=60;render()};
+['fTipo','fIr','fLd','fPb','fSt','fVol','fIx','fSort'].forEach(id=>$(id).addEventListener('change',reset));
+let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(reset,150)});
+$('more').addEventListener('click',()=>{lim+=60;render()});
+const setV=v=>{view=v;try{localStorage.setItem('radar-view',v)}catch(e){}render()};
+$('vG').addEventListener('click',()=>setV('g'));$('vL').addEventListener('click',()=>setV('l'));
+$('clr').addEventListener('click',()=>{['q','fTipo','fIr','fLd','fPb','fSt','fVol','fIx'].forEach(id=>$(id).value='');$('fSort').value='d';reset()});
+render();
+
+const AG=(()=>{const p=document.getElementById('agg').textContent.trim().split('\n---\n');const tp=p[0].slice(3).split('|');return{tp,rows:p[1].split('\n').map(l=>{const c=l.split('|');return{ym:c[0],tipo:tp[+c[1]],n:+c[2],vol:+c[3],ne:+c[4],ve:+c[5],vk:+c[6]}})}})();
+const tot={};AG.rows.forEach(r=>tot[r.tipo]=(tot[r.tipo]||0)+r.vol);
+const ORD=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]);const TOP=ORD.slice(0,7);
+const grp=t=>TOP.includes(t)?t:'Outros';const SER=[...TOP,'Outros'];const COL=k=>`var(--c${SER.indexOf(k)+1})`;
+$('cTipo').innerHTML='<option value="">Todos os produtos</option>'+ORD.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+let gper='m';
+const MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const pk=ym=>{const y='20'+ym.slice(0,2),m=+ym.slice(2,4);return gper==='m'?[y+'-'+String(m).padStart(2,'0'),MN[m-1]+'/'+y.slice(2)]:gper==='q'?[y+'-Q'+Math.ceil(m/3),Math.ceil(m/3)+'º tri/'+y.slice(2)]:gper==='s'?[y+'-S'+(m<=6?1:2),(m<=6?1:2)+'º sem/'+y.slice(2)]:[y,y]};
+function agg(){const sel=$('cTipo').value;const P={};
+ AG.rows.forEach(r=>{if(sel&&r.tipo!==sel)return;const [k,lab]=pk(r.ym);const o=P[k]=P[k]||{k,lab,n:0,vol:0,ne:0,ve:0,vk:0,by:{}};o.n+=r.n;o.vol+=r.vol;o.ne+=r.ne;o.ve+=r.ve;o.vk+=r.vk;const g=sel?sel:grp(r.tipo);o.by[g]=(o.by[g]||0)+r.vol});
+ return Object.values(P).sort((a,b)=>a.k.localeCompare(b.k))}
+const fmtB=v=>v>=1e9?(v/1e9).toLocaleString('pt-BR',{maximumFractionDigits:1})+' bi':(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mi';
+const pct=o=>o.ve>0?o.vk/o.ve*100:null;
+function nice(m){const p=Math.pow(10,Math.floor(Math.log10(m||1)));const f=m/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
+function drawVol(){const P=agg(),sel=$('cTipo').value,keys=sel?[sel]:SER.filter(k=>P.some(o=>o.by[k]));
+ const s=$('chart'),W=s.clientWidth,H=s.clientHeight,L=56,R=8,T=10,B=28,pw=W-L-R,ph=H-T-B;
+ const mx=nice(Math.max(1,...P.map(o=>o.vol)));const bw=pw/P.length,bar=Math.min(56,bw*.62);
+ const y=v=>T+ph-v/mx*ph;let g='';
+ for(let i=0;i<=4;i++){const v=mx*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${i?fmtB(v):'0'}</text>`}
+ P.forEach((o,i)=>{const x=L+bw*i+(bw-bar)/2;let acc=0;const segs=keys.filter(k=>o.by[k]);
+  segs.forEach((k,j)=>{const v=o.by[k],y0=y(acc),y1=y(acc+v);const h=Math.max(0,y0-y1-(j<segs.length-1?0:0));const top=j===segs.length-1;
+   g+=top?`<path d="M${x},${y0}V${y1+Math.min(4,h)}q0,-4 4,-4h${bar-8}q4,0 4,4V${y0}Z" fill="${COL(k)}"/>`:`<rect x="${x}" y="${y1+1}" width="${bar}" height="${Math.max(0,h-2)}" fill="${COL(k)}"/>`;acc+=v});
+  if(W>520||i%2===0)g+=`<text x="${x+bar/2}" y="${H-8}" text-anchor="middle">${esc(o.lab)}</text>`;
+  g+=`<rect class="hit" data-i="${i}" x="${L+bw*i}" y="${T}" width="${bw}" height="${ph}" fill="transparent"/>`});
+ s.innerHTML=g;
+ const s2=$('chart2'),W2=s2.clientWidth,H2=s2.clientHeight,ph2=H2-30;let g2=`<line x1="${L}" x2="${W2-R}" y1="${10+ph2}" y2="${10+ph2}" stroke="var(--line)"/><text x="${L-8}" y="${14}" text-anchor="end">100%</text><text x="${L-8}" y="${14+ph2}" text-anchor="end">0%</text>`;
+ const bw2=(W2-L-R)/P.length;
+ P.forEach((o,i)=>{const p=pct(o),x=L+bw2*i+bw2/2;if(p===null){g2+=`<text x="${x}" y="${ph2}" text-anchor="middle">—</text>`;return}const yy=10+ph2-p/100*ph2;
+  g2+=`<rect x="${x-Math.min(28,bw2*.31)}" y="${yy}" width="${Math.min(56,bw2*.62)}" height="${10+ph2-yy}" rx="3" fill="var(--co2)" opacity=".85"/><text x="${x}" y="${Math.max(12,yy-5)}" text-anchor="middle" style="fill:var(--ink)">${p.toLocaleString('pt-BR',{maximumFractionDigits:0})}%</text>`});
+ s2.innerHTML=g2;
+ $('leg').innerHTML=keys.length>1?keys.map(k=>`<span><i style="background:${COL(k)}"></i>${esc(k)}</span>`).join(''):'';
+ const tv=P.reduce((a,o)=>a+o.vol,0),te=P.reduce((a,o)=>a+o.ve,0),tk=P.reduce((a,o)=>a+o.vk,0);
+ $('vTtl').textContent=`${sel||'Todos os produtos'}: R$ ${fmtB(tv)} ofertados em 2026`+(te?`, ${(tk/te*100).toLocaleString('pt-BR',{maximumFractionDigits:0})}% encarteirado nas encerradas`:'');
+ $('vSub').textContent=`${P.reduce((a,o)=>a+o.n,0).toLocaleString('pt-BR')} requerimentos de ${AG.rows.length?'jan':''} a ${esc(P.length?P[P.length-1].lab:'')}. Passe o mouse nas barras para ver o detalhe.`;
+ $('tbl').innerHTML=`<thead><tr><th>Período</th><th>Ofertas</th><th>Volume ofertado</th><th>Volume encerrado</th><th>% encarteirado</th></tr></thead><tbody>${P.map(o=>`<tr><td>${esc(o.lab)}</td><td>${o.n}</td><td>R$ ${fmtB(o.vol)}</td><td>${o.ve?'R$ '+fmtB(o.ve):'—'}</td><td>${pct(o)===null?'—':pct(o).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%'}</td></tr>`).join('')}</tbody>`;
+ s.onmousemove=e=>{const h=e.target.closest('.hit');const tip=$('tip');if(!h){tip.hidden=true;return}const o=P[+h.dataset.i];
+  tip.innerHTML=`<b>${esc(o.lab)}</b>`+keys.filter(k=>o.by[k]).map(k=>`<div><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${COL(k)};margin-right:6px"></i>${esc(k)}</span><span>R$ ${fmtB(o.by[k])}</span></div>`).join('')+`<div><span>Total</span><span>R$ ${fmtB(o.vol)}</span></div><div><span>% encarteirado</span><span>${pct(o)===null?'—':pct(o).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%'}</span></div>`;
+  tip.hidden=false;const r=$('fig').getBoundingClientRect();let lx=e.clientX-r.left+14;if(lx+220>r.width)lx=e.clientX-r.left-230;tip.style.left=lx+'px';tip.style.top=Math.max(0,e.clientY-r.top-20)+'px'};
+ s.onmouseleave=()=>$('tip').hidden=true}
+$('cTipo').addEventListener('change',drawVol);
+$('cPer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gper=b.dataset.p;[...$('cPer').children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawVol()});
+const ro=new ResizeObserver(()=>{if(!$('vVol').hidden)drawVol()});ro.observe($('fig'));
+function route(){const v=location.hash==='#volume';$('vVol').hidden=!v;$('vOf').hidden=v;$('tO').toggleAttribute('aria-current',!v);$('tV').toggleAttribute('aria-current',v);if(v){$('tO').removeAttribute('aria-current');$('tV').setAttribute('aria-current','page');drawVol()}else{$('tV').removeAttribute('aria-current');$('tO').setAttribute('aria-current','page')}}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
