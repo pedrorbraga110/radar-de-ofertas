@@ -11,9 +11,9 @@
 /* VOICE: mesa de renda fixa, preciso e denso, sem enfeite
    IDEA: ficha técnica de emissão, cada oferta é um cartão de prospecto
    PICTURE: faixa cobalto com números do período e barras de volume por tipo
-   COLOUR and TYPE: cobalto #1240e0, branco, tinta; Space Grotesk + Inter
+   COLOUR and TYPE: paleta do Pedro: marinho #1F2F44, ouro #F9C113, azul claro #8EB3DF, cinza-verde #707971, grafite #494849, branco, tinta; Space Grotesk + Inter
    LAYOUT: faixa de título, filtros fixos, grade de cartões ou tabela */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0d1222,#e7eaf5);--mute:light-dark(#5b6378,#9aa3bb);--line:light-dark(#dfe3ee,#232a40);--zone:light-dark(#eef2ff,#121831);--co:#1240e0;--co2:light-dark(#1240e0,#7b97ff);--ok:light-dark(#0b7a4b,#4fd39a);--warn:light-dark(#a35a00,#ffb44d);--bad:light-dark(#9a1b2f,#ff7a8c)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e141c);--ink:light-dark(#121a26,#e8ecf2);--mute:light-dark(#494849,#a6a5a6);--line:light-dark(#dde3ea,#2a3546);--zone:light-dark(#eef3fa,#18222f);--co:#1F2F44;--co2:light-dark(#1F2F44,#8EB3DF);--ok:light-dark(#0b7a4b,#4fd39a);--warn:light-dark(#a35a00,#ffb44d);--bad:light-dark(#9a1b2f,#ff7a8c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -29,9 +29,9 @@ h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
 .bars{margin-top:20px;display:grid;gap:5px}
 .bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:13px;cursor:pointer;background:none;border:0;color:#fff;padding:2px 0;text-align:left;font-family:inherit}
 .bar i{display:block;height:14px;background:#fff;border-radius:2px;min-width:2px}
-.bar:hover i,.bar.on i{background:#ffd84d}
+.bar:hover i,.bar.on i{background:#F9C113}
 .bar em{font-style:normal;text-align:right;white-space:nowrap}
-.bar:focus-visible{outline:2px solid #ffd84d}
+.bar:focus-visible{outline:2px solid #F9C113}
 .ctl{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input,select,button{font:inherit;font-size:16px;color:var(--ink)}
@@ -70,7 +70,7 @@ details dl{font-size:13px;margin-top:6px}
 .tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:180px;z-index:3}.tip b{display:block;margin-bottom:4px}.tip div{display:flex;justify-content:space-between;gap:12px}
 .tbl{margin-top:16px;font-size:14px}.tbl td,.tbl th{text-align:right;white-space:nowrap}.tbl td:first-child,.tbl th:first-child{text-align:left}
 svg text{font:12px Inter,sans-serif;fill:var(--mute)}
-:root{--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#9aa3bb,#5b6378)}
+:root{--c1:light-dark(#1F2F44,#8EB3DF);--c2:light-dark(#F9C113,#F9C113);--c3:light-dark(#707971,#7E8A80);--c4:light-dark(#8EB3DF,#DCE7F5);--c5:light-dark(#494849,#5B605C);--c6:light-dark(#B08A12,#C9A227);--c7:light-dark(#4C6F9C,#4C6F9C);--c8:light-dark(#C9CCCA,#A6A5A6)}
 .scroll{overflow-x:auto}
 .ser{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.ser b{display:block;font-weight:500}.ser span{color:var(--mute)}
 small{color:var(--mute);font-size:12px}td.tx{white-space:nowrap}
