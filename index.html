@@ -115,6 +115,7 @@ a{color:var(--co2)}
 <select id="fLd" aria-label="Coordenador líder"></select>
 <select id="fPb" aria-label="Público-alvo"></select>
 <select id="fSt" aria-label="Status"></select>
+<select id="fRg" aria-label="Regime de distribuição"></select>
 <select id="fVol" aria-label="Volume total">
 <option value="">Volume: todos</option><option value="0">A definir (bookbuilding)</option><option value="1">Até R$ 10 mi</option><option value="2">R$ 10 a 50 mi</option><option value="3">R$ 50 a 200 mi</option><option value="4">R$ 200 a 500 mi</option><option value="5">Acima de R$ 500 mi</option></select>
 <select id="fIx" aria-label="Indexador"></select>
@@ -132,6 +133,7 @@ a{color:var(--co2)}
 <li><b>Aba Volume ofertado:</b> todos os 3.849 requerimentos de 2026. <b>Aba Ofertas:</b> por enquanto, os requerimentos de <span id="per"></span>. O ano inteiro entra na lista na próxima atualização.</li>
 <li><b>% encarteirado:</b> só nas ofertas encerradas, é a quantidade colocada com instituições intermediárias do consórcio mais instituições financeiras ligadas ao emissor ou ao consórcio, dividida pelo total colocado (dados de encerramento na CVM), ponderada pelo volume da oferta.</li>
 <li><b>Taxa e indexador:</b> vêm do campo de remuneração de cada série (a final pós-bookbuilding quando existe, senão a máxima), resumidos em “CDI + x%”, “x% CDI”, “IPCA + x%” ou “Pré x% a.a.”. Cotas de FIDC, FII, FIP e FIF em geral não informam taxa.</li>
+<li><b>Regime de distribuição:</b> campo “Regime de distribuição” da ficha da oferta na CVM (garantia firme, que é a de colocação, garantia firme de liquidação, melhores esforços ou misto).</li>
 <li><b>Isento de IR:</b> quando a oferta declara benefício fiscal (Lei 12.431, fundos de infra) e também para CRI, CRA, CDCA e fundos incentivados.</li>
 </ul>
 </div></section>
@@ -698,6 +700,7 @@ pb=Profissional|Qualificado|Público Geral
 2612|7|2|770000000|1|70000000|70000000
 2612|8|1|100000000|0|0|0
 2612|9|8|663700000|0|0|0</script>
+<script type="text/plain" id="regs">27413M,27799M,27847M,28163M,28320M,28394M,28397M,28401G,28402M,28428G,28435G,28438M,28480G,28494M,28503G,28523G,28524M,28534M,28535M,28536M,28537M,28538G,28541M,28542M,28554M,28557G,28558G,28560M,28561M,28563M,28564M,28565M,28566M,28567M,28568M,28569M,28570M,28571M,28572M,28573M,28574M,28575M,28576M,28577G,28578M,28580M,28581M,28582M,28583M,28584G,28585M,28586M,28588M,28589M,28590X,28593M,28594M,28596M,28597M,28598M,28599M,28600X,28601G,28602M,28603M,28604X,28605M,28606M,28607M,28608M,28609M,28610M,28611M,28612M,28613M,28614M,28615M,28616M,28617M,28619M,28620G,28621M,28622M,28623M,28624M,28625G,28626M,28627X,28628M,28629M,28630M,28631M,28632M,28633M,28634M,28635M,28637M,28639G,28641M,28642M,28645M,28646M,28647M,28648X,28649M,28652M,28653M,28654M,28655M,28656M,28657M,28658M,28660M,28661G,28662G,28663G,28664G,28666M,28667M,28669M,28670M,28672M,28675G,28676G,28677M,28679G,28680M,28681M,28682M,28683G,28684M,28685M,28687M,28688M,28689M,28690M,28691G,28692G,28693M,28694G,28695M,28696M,28697G,28698M,28699M,28700M,28701M,28702G,28703M,28704M,28705X,28706X,28707M,28708M,28709M,28712M,28713M,28714G,28715M,28716M,28717M,28718M,28719M,28720M,28721M,28722M,28723G,28724M,28725M,28726G,28727G,28728M,28729M,28730M,28731M,28732M,28733M,28734M,28735M,28736G,28737M,28738M,28739M,28740M,28741M,28742M,28743X,28744M,28745M,28747M,28748M,28751M,28752M,28753M,28754M,28756G,28757M,28758M,28760M,28761G,28762M,28763M,28764M,28765M,28766M,28767M,28768M,28769M,28770M,28771M,28772M,28773X,28774G,28775M,28776M,28777M,28778M,28779M,28780M,28781M,28782M,28783M,28784M,28785M,28786M,28787M,28788M,28789G,28790M,28791M,28792G,28793G,28794M,28795M,28796M,28797M,28799M,28800M,28801M,28802M,28803M,28804M,28805M,28806M,28807M,28808M,28809M,28810M,28811L,28812G,28813G,28814M,28815M,28816M,28817M,28818G,28820M,28821M,28822G,28823M,28824M,28825G,28826G,28827M,28828G,28829G,28830M,28832M,28833G,28834M,28835M,28836M,28837M,28838M,28839M,28840G,28841M,28842G,28843G,28844M,28845M,28846M,28848M,28849M,28850M,28851M,28852M,28853G,28854G,28856M,28857M,28858M,28859M,28860M,28861M,28862M,28864M,28865M,28866M,28868M,28869M,28870M,28871M,28872M,28873M,28874M,28875M,28876M,28877G,28878M,28879M,28880M,28881G,28882M,28883M,28884M,28885M,28887M,28888M,28889G,28890M,28891M,28892M,28893M,28894M,28895M,28896M,28900M,28901M,28902M,28903G,28904M,28905G,28906M,28907M,28908G,28909M,28910G,28911G,28912M,28913M,28914M,28915M,28916M,28917M,28918M,28919M,28920M,28921G,28923M,28925G,28926M,28927M,28928M,28929X,28930M,28931M,28932M,28934M,28935M,28936M,28939M,28940M,28941M,28942M,28943M,28944M,28945M,28946M,28947M,28948G,28949M,28950M,28952M,28953G,28954M,28956M,28957M,28958X,28959M,28960M,28961G,28963M,28965M,28968M,28971M,28973M,28974M,28975M,28976M,28977G,28978M,28980G,28981M,28983G,28984G,28985M</script>
 <script>
 {
 const raw=document.getElementById('raw').textContent.trim().split('\n---\n');
@@ -707,11 +710,12 @@ const exp=s=>s.replace(/~[FIRSV]/g,m=>AB[m]).replace(/\s+/g,' ').trim();
 const dt=s=>s?('20'+s.slice(0,2)+'-'+s.slice(2,4)+'-'+s.slice(4,6)):'';
 const IRT=new Set(['Certificados de Recebíveis Imobiliários','Certificados de Recebíveis do Agronegócio','Certificado de Direitos Creditórios do Agronegócio','Cotas de Fundos de Infra']);
 const spr=t=>{const m=(t||'').match(/([\d]+,?[\d]*)\s*%/);return m?parseFloat(m[1].replace(',','.')):-1};
+const RGN={G:'Garantia firme',L:'Garantia firme (liquidação)',M:'Melhores esforços',X:'Misto'};const RG={};document.getElementById('regs').textContent.trim().split(',').forEach(x=>{RG[x.slice(0,-1)]=RGN[x.slice(-1)]||''});
 const D=raw[1].split('\n').map(l=>{const c=l.split('|');const tipo=dic.tp[+c[3]],em=exp(c[4]);
  const S=(c[11]||'').split('^').filter(Boolean).map(s=>{const p=s.split('~');return{n:p[0],v:+p[1]||0,ix:p[2]||'',tx:p[3]||'',ve:p[4]||''}});
  const f=S.find(s=>s.tx)||S[0]||{ix:'',tx:'',ve:''};
  const ir=c[7][0]==='1'||c[7][1]==='1'||IRT.has(tipo)||/INCENTIVADO/.test(em);
- return{id:c[0],req:dt(c[1]),st:+c[2],tipo,em,ld:dic.ld[+c[5]]||'',pb:dic.pb[+c[6]],ir,ben:c[7][0]==='1',bb:c[8]==='1',vol:+c[9],ns:+c[10],S,ix:f.ix||'',tx:f.tx||'',ve:f.ve||''}});
+ return{id:c[0],req:dt(c[1]),st:+c[2],tipo,em,ld:dic.ld[+c[5]]||'',pb:dic.pb[+c[6]],ir,ben:c[7][0]==='1',bb:c[8]==='1',vol:+c[9],ns:+c[10],S,ix:f.ix||'',tx:f.tx||'',ve:f.ve||'',rg:RG[c[0]]||''}});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const brl=v=>'R$ '+v.toLocaleString('pt-BR');
@@ -728,14 +732,15 @@ opts($('fTipo'),'Tipo de ativo: todos',cnt('tipo'));
 opts($('fLd'),'Coordenador: todos',[...new Set(D.map(r=>r.ld))].sort((a,b)=>a.localeCompare(b)),tit);
 opts($('fPb'),'Público-alvo: todos',cnt('pb'));
 opts($('fSt'),'Status: todos',dic.st);
+opts($('fRg'),'Regime: todos',cnt('rg').filter(Boolean));
 $('fIx').innerHTML='<option value="">Indexador: todos</option>'+['CDI','IPCA','Pré'].map(v=>`<option>${v}</option>`).join('')+'<option value="-">Não informado</option>';
 const dates=D.map(r=>r.req).sort();const per=fd(dates[0])+' a '+fd(dates[dates.length-1]);
 $('per').textContent=per;
 let view='g',lim=60;
 try{view=localStorage.getItem('radar-view')||'g'}catch(e){}
 const band=v=>v===0?'0':v<=1e7?'1':v<=5e7?'2':v<=2e8?'3':v<=5e8?'4':'5';
-function filt(){const q=$('q').value.trim().toLowerCase(),t=$('fTipo').value,ir=$('fIr').value,ld=$('fLd').value,pb=$('fPb').value,st=$('fSt').value,vb=$('fVol').value,ix=$('fIx').value;
- let r=D.filter(o=>(!t||o.tipo===t)&&(!ir||(ir==='s')===o.ir)&&(!ld||o.ld===ld)&&(!pb||o.pb===pb)&&(st===''||dic.st[o.st]===st)&&(!vb||band(o.vol)===vb)&&(!ix||(ix==='-'?!o.ix:o.ix===ix))&&(!q||(o.em+' '+o.ld+' '+o.id+' '+o.tipo+' '+o.tx).toLowerCase().includes(q)));
+function filt(){const q=$('q').value.trim().toLowerCase(),t=$('fTipo').value,ir=$('fIr').value,ld=$('fLd').value,pb=$('fPb').value,st=$('fSt').value,vb=$('fVol').value,ix=$('fIx').value,rg=$('fRg').value;
+ let r=D.filter(o=>(!t||o.tipo===t)&&(!ir||(ir==='s')===o.ir)&&(!ld||o.ld===ld)&&(!pb||o.pb===pb)&&(st===''||dic.st[o.st]===st)&&(!vb||band(o.vol)===vb)&&(!ix||(ix==='-'?!o.ix:o.ix===ix))&&(!rg||o.rg===rg)&&(!q||(o.em+' '+o.ld+' '+o.id+' '+o.tipo+' '+o.tx+' '+o.rg).toLowerCase().includes(q)));
  const so=$('fSort').value;
  if(so==='v')r=r.slice().sort((a,b)=>b.vol-a.vol);
  if(so==='t')r=r.slice().sort((a,b)=>(b.ix===a.ix?0:0)||spr(b.tx)-spr(a.tx));
@@ -745,22 +750,22 @@ const txc=o=>o.tx?esc(o.tx)+(o.ns>1?` <small>+${o.ns-1}</small>`:''):'<span clas
 function ser(o){if(!o.S.length)return'';return `<ul class="ser">${o.S.map(s=>`<li><b>${esc(s.n)}</b><span>${esc(mi(s.v))} · ${s.tx?esc(s.tx):'taxa n/i'}${s.ve?' · vence '+esc(s.ve):''}</span></li>`).join('')}</ul>${o.ns>o.S.length?`<p class="na">Mais ${o.ns-o.S.length} séries na CVM.</p>`:''}`}
 function card(o){return `<article class="card"><div class="top"><span>${esc(o.tipo)}</span><span>${esc(ago(o.req))}</span></div><h2 title="${esc(o.em)}">${esc(o.em)}</h2>
 <div class="chips"><span class="chip">${esc(o.pb)}</span>${o.ir?'<span class="chip ir">Isento de IR</span>':''}${o.bb?'<span class="chip">Bookbuilding</span>':''}</div>
-<dl><dt>Volume total</dt><dd>${o.vol?esc(brl(o.vol)):'<span class="na">a definir</span>'}</dd><dt>Taxa (1ª série)</dt><dd title="${esc(o.tx)}">${txc(o)}</dd><dt>Vencimento</dt><dd>${esc(o.ve||'—')}</dd><dt>Coordenador</dt><dd title="${esc(o.ld)}">${esc(tit(o.ld))}</dd></dl>
+<dl><dt>Volume total</dt><dd>${o.vol?esc(brl(o.vol)):'<span class="na">a definir</span>'}</dd><dt>Taxa (1ª série)</dt><dd title="${esc(o.tx)}">${txc(o)}</dd><dt>Vencimento</dt><dd>${esc(o.ve||'—')}</dd><dt>Coordenador</dt><dd title="${esc(o.ld)}">${esc(tit(o.ld))}</dd><dt>Regime</dt><dd>${o.rg?esc(o.rg):'<span class="na">não informado</span>'}</dd></dl>
 <div class="st ${STC[o.st]}">${esc(dic.st[o.st])}</div>
 <details><summary>Detalhes</summary>${ser(o)}<dl><dt>Requerimento</dt><dd><a href="${sv}${esc(o.id)}" target="_blank" rel="noopener">${esc(o.id)} na CVM</a></dd><dt>Data</dt><dd>${fd(o.req)}</dd></dl></details></article>`}
-function list(r){return `<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Emissor</th><th>Público</th><th>IR</th><th>Volume total</th><th>Taxa (1ª série)</th><th>Vencimento</th><th>Coordenador</th><th>Status</th></tr></thead><tbody>${r.map(o=>`<tr><td>${fd(o.req)}</td><td>${esc(o.tipo)}</td><td><a href="${sv}${esc(o.id)}" target="_blank" rel="noopener">${esc(o.em)}</a></td><td>${esc(o.pb)}</td><td>${o.ir?'Isento':''}</td><td class="r">${o.vol?esc(brl(o.vol)):'a definir'}</td><td class="tx">${o.tx?esc(o.tx):'<span class="na">n/i</span>'}</td><td>${esc(o.ve||'')}</td><td>${esc(tit(o.ld))}</td><td class="${STC[o.st]}">${esc(dic.st[o.st])}</td></tr>`).join('')}</tbody></table></div>`}
+function list(r){return `<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Emissor</th><th>Público</th><th>IR</th><th>Volume total</th><th>Taxa (1ª série)</th><th>Vencimento</th><th>Coordenador</th><th>Regime</th><th>Status</th></tr></thead><tbody>${r.map(o=>`<tr><td>${fd(o.req)}</td><td>${esc(o.tipo)}</td><td><a href="${sv}${esc(o.id)}" target="_blank" rel="noopener">${esc(o.em)}</a></td><td>${esc(o.pb)}</td><td>${o.ir?'Isento':''}</td><td class="r">${o.vol?esc(brl(o.vol)):'a definir'}</td><td class="tx">${o.tx?esc(o.tx):'<span class="na">n/i</span>'}</td><td>${esc(o.ve||'')}</td><td>${esc(tit(o.ld))}</td><td>${esc(o.rg||'—')}</td><td class="${STC[o.st]}">${esc(dic.st[o.st])}</td></tr>`).join('')}</tbody></table></div>`}
 function render(){const r=filt();head(r);const s=r.slice(0,lim);
  $('count').textContent=`${r.length.toLocaleString('pt-BR')} de ${D.length.toLocaleString('pt-BR')} ofertas`;
  $('out').innerHTML=r.length?(view==='g'?`<div class="grid">${s.map(card).join('')}</div>`:list(s)):'<p class="empty">Nenhuma oferta com esses filtros.</p>';
  $('more').hidden=r.length<=lim;$('more').textContent=`Mostrar mais (${(r.length-lim).toLocaleString('pt-BR')} restantes)`;
  $('vG').setAttribute('aria-pressed',view==='g');$('vL').setAttribute('aria-pressed',view==='l')}
 const reset=()=>{lim=60;render()};
-['fTipo','fIr','fLd','fPb','fSt','fVol','fIx','fSort'].forEach(id=>$(id).addEventListener('change',reset));
+['fTipo','fIr','fLd','fPb','fSt','fRg','fVol','fIx','fSort'].forEach(id=>$(id).addEventListener('change',reset));
 let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(reset,150)});
 $('more').addEventListener('click',()=>{lim+=60;render()});
 const setV=v=>{view=v;try{localStorage.setItem('radar-view',v)}catch(e){}render()};
 $('vG').addEventListener('click',()=>setV('g'));$('vL').addEventListener('click',()=>setV('l'));
-$('clr').addEventListener('click',()=>{['q','fTipo','fIr','fLd','fPb','fSt','fVol','fIx'].forEach(id=>$(id).value='');$('fSort').value='d';reset()});
+$('clr').addEventListener('click',()=>{['q','fTipo','fIr','fLd','fPb','fSt','fRg','fVol','fIx'].forEach(id=>$(id).value='');$('fSort').value='d';reset()});
 render();
 
 const AG=(()=>{const p=document.getElementById('agg').textContent.trim().split('\n---\n');const tp=p[0].slice(3).split('|');return{tp,rows:p[1].split('\n').map(l=>{const c=l.split('|');return{ym:c[0],tipo:tp[+c[1]],n:+c[2],vol:+c[3],ne:+c[4],ve:+c[5],vk:+c[6]}})}})();
