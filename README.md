@@ -9,7 +9,7 @@ Página: https://pedrorbraga110.github.io/radar-de-ofertas/
 
 ## Atualização automática
 
-A rotina `.github/workflows/atualizar.yml` roda todo dia às 06h (Brasília) e também pode ser disparada à mão em **Actions › Atualizar dados da CVM › Run workflow**. Ela:
+A rotina `.github/workflows/atualizar.yml` roda cinco vezes por dia, das 07h às 19h (Brasília), e também pode ser disparada à mão em **Actions › Atualizar dados da CVM › Run workflow**. Ela:
 
 1. consulta a lista de ofertas do SRE da CVM e os detalhes de cada requerimento do ano (`scripts/update.mjs`);
 2. reaproveita do cache as ofertas já encerradas, revogadas ou caducadas, que não mudam mais;

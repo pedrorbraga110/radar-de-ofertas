@@ -2,7 +2,13 @@ name: Atualizar dados da CVM
 
 on:
   schedule:
-    - cron: '0 9 * * *'   # todo dia às 06h (horário de Brasília)
+    # Horário de Brasília (UTC-3). O GitHub pode atrasar ou pular um horário agendado
+    # quando está sobrecarregado; por isso a rotina roda várias vezes ao dia.
+    - cron: '7 10 * * *'   # 07h07
+    - cron: '7 13 * * *'   # 10h07
+    - cron: '7 16 * * *'   # 13h07
+    - cron: '7 19 * * *'   # 16h07
+    - cron: '7 22 * * *'   # 19h07
   workflow_dispatch:
 
 permissions:
@@ -47,4 +53,5 @@ jobs:
           git add index.html data/resumo.json
           if git diff --cached --quiet; then echo "Sem mudanças."; exit 0; fi
           git commit -m "Atualiza dados da CVM ($(date -u +%Y-%m-%d))"
+          git pull --rebase -q origin main
           git push
