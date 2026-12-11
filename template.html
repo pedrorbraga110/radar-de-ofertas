@@ -176,7 +176,7 @@ const D=raw[1].split('\n').map(l=>{const c=l.split('|');const tipo=dic.tp[+c[3]]
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const brl=v=>'R$ '+v.toLocaleString('pt-BR');
-const mi=v=>v>=1e9?'R$ '+(v/1e9).toLocaleString('pt-BR',{maximumFractionDigits:1})+' bi':'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mi';
+const mi=v=>v>=1e9?'R$ '+(v/1e9).toLocaleString('pt-BR',{maximumFractionDigits:0})+' bi':'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mi';
 const fd=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'—';
 const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 const ago=s=>{const [y,m,d]=s.split('-').map(Number);const n=Math.round((today-new Date(y,m-1,d))/864e5);return n<=0?'hoje':n===1?'1 dia atrás':n+' dias atrás'};
@@ -248,7 +248,7 @@ const pk=ym=>{const y='20'+ym.slice(0,2),m=+ym.slice(2,4);return gper==='m'?[y+'
 function agg(){const sel=$('cTipo').value;const P={};
  AG.rows.forEach(r=>{if(sel&&r.tipo!==sel)return;const [k,lab]=pk(r.ym);const o=P[k]=P[k]||{k,lab,n:0,vol:0,ne:0,ve:0,vk:0,by:{}};o.n+=r.n;o.vol+=r.vol;o.ne+=r.ne;o.ve+=r.ve;o.vk+=r.vk;const g=sel?sel:grp(r.tipo);o.by[g]=(o.by[g]||0)+r.vol});
  return Object.values(P).sort((a,b)=>a.k.localeCompare(b.k))}
-const fmtB=v=>v>=1e9?(v/1e9).toLocaleString('pt-BR',{maximumFractionDigits:1})+' bi':(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mi';
+const fmtB=v=>v>=1e9?(v/1e9).toLocaleString('pt-BR',{maximumFractionDigits:0})+' bi':(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mi';
 const pct=o=>o.ve>0?o.vk/o.ve*100:null;
 function nice(m){const p=Math.pow(10,Math.floor(Math.log10(m||1)));const f=m/p;return [1,1.2,1.6,2,2.4,3,4,5,6,8,10].find(s=>f<=s+1e-9)*p}
 function drawVol(){const P=agg(),sel=$('cTipo').value,keys=sel?[sel]:SER.filter(k=>P.some(o=>o.by[k]));
